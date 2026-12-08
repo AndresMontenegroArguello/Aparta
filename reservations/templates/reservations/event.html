@@ -1,0 +1,35 @@
+{% extends 'reservations/base.html' %}{% load static %}
+{% block title %}{{ event.title }} · Aparta{% endblock %}
+{% block content %}
+<main class="event-layout">
+  <section class="event-story">
+    <p class="eyebrow">NOS VEMOS EN PERSONA</p>
+    <h1>{{ event.title }}</h1>
+    <p class="event-description">{{ event.description|default:'Las mejores conversaciones suceden cuando llegamos. Reservá tu lugar y recuperá tu depósito al asistir.' }}</p>
+    <div class="event-details"><div><span class="detail-icon" aria-hidden="true">↗</span><div><span class="detail-label">EL LUGAR</span><strong>{{ event.venue|default:'Lugar por confirmar' }}</strong></div></div><div><span class="detail-icon" aria-hidden="true">◷</span><div><span class="detail-label">LA FECHA · COSTA RICA</span><strong id="event-date">Consultando el contrato…</strong></div></div></div>
+    <div class="ticket-art" aria-hidden="true"><div class="ticket-art-top"><span>APARTA TU LUGAR</span><span>CR / 01</span></div><div class="seat-symbol"><i></i><i></i><i></i><i></i></div><p>Hacé espacio<br><em>para encontrarnos.</em></p><div class="ticket-art-bottom"><span>MENOS AUSENCIAS</span><span>MÁS ENCUENTROS ↗</span></div></div>
+    <section class="how-it-works"><h2>Así funciona</h2><ol><li><b>01</b><div><strong>Apartá tu cupo</strong><p>Dejá un depósito de prueba. El contrato lo custodia hasta el encuentro.</p></div></li><li><b>02</b><div><strong>Llegá y saludá</strong><p>El organizador registra tu llegada y el depósito vuelve a tu billetera.</p></div></li><li><b>03</b><div><strong>Si no podés ir</strong><p>Cancelá antes del inicio para recuperar tu depósito y liberar el lugar.</p></div></li></ol></section>
+  </section>
+  <aside class="booking-card" aria-labelledby="booking-title">
+    <div class="card-heading"><span class="eyebrow">TU PRÓXIMO ENCUENTRO</span><span class="live-dot" id="event-phase">Cargando</span></div>
+    <h2 id="booking-title">Un lugar a tu nombre.</h2>
+    <div class="deposit"><strong id="deposit">—</strong><span>XLM de prueba<br>de depósito reembolsable</span></div>
+    <div class="availability"><span id="availability">Consultando disponibilidad…</span><span id="capacity-detail"></span></div>
+    <div class="capacity-bar" aria-hidden="true"><span id="capacity-fill"></span></div>
+    <div class="field"><label for="guest-name">¿Cómo te llamás?</label><input id="guest-name" name="name" autocomplete="name" maxlength="80" placeholder="Tu nombre para la lista" aria-describedby="name-help"><p id="name-help" class="field-help">Solo el organizador ve este nombre. En Stellar queda tu dirección, no tu nombre.</p></div>
+    <button id="connect" class="button button-secondary" type="button">Conectar Varial <span aria-hidden="true">↗</span></button>
+    <p id="wallet" class="wallet-caption">Usá Varial en tu navegador, configurado en Testnet.</p>
+    <button id="reserve" class="button button-primary" type="button" disabled>Apartar mi cupo <span aria-hidden="true">→</span></button>
+    <button id="cancel" class="button button-quiet" type="button" hidden disabled>Cancelar y recuperar depósito</button>
+    <button id="check-pending" class="button button-secondary" type="button" hidden>Consultar transacción pendiente</button>
+    <a id="fund-wallet" class="inline-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Obtener XLM de prueba gratis ↗</a>
+    <div id="controls-status" class="status-panel" role="status" aria-live="polite">Estamos consultando los datos del evento en Stellar.</div>
+    <div id="booking-state" class="booking-state" hidden></div>
+    <p id="balance" class="balance" hidden></p>
+    <a id="verify-transaction" class="inline-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Ver transacción en Stellar ↗</a>
+    <div class="fine-print"><p><strong>Una demo, sin dinero real.</strong> El depósito usa XLM de Testnet. Cada operación también consume una pequeña comisión de prueba.</p><p>Sin llegada registrada antes del cierre, el organizador puede cobrar el depósito. Si cancela el evento, podés solicitar tu reembolso.</p><p id="event-close"></p></div>
+    <button id="refresh" class="text-button" type="button">Actualizar datos ↻</button>
+  </aside>
+</main>
+{% endblock %}
+{% block scripts %}{{ aparta_config|json_script:'aparta-config' }}<script type="module" src="{% static 'reservations/dist/aparta.js' %}"></script>{% endblock %}

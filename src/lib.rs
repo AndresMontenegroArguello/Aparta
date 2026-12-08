@@ -1,7 +1,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, panic_with_error, token, Address, Env,
+    contract, contracterror, contractimpl, contracttype, panic_with_error, token, Address, BytesN,
+    Env,
 };
 
 /// One deployment manages one event. Timestamps are Unix seconds.
@@ -31,6 +32,7 @@ pub enum Booking {
 enum Key {
     Event,
     Booking(Address),
+    RegistrationTag(Address),
 }
 
 #[contracterror]
@@ -86,6 +88,25 @@ impl Aparta {
 
     pub fn booking(env: &Env, attendee: Address) -> Option<Booking> {
         env.storage().persistent().get(&Key::Booking(attendee))
+    }
+
+    pub fn reservation_tag(env: &Env, attendee: Address) -> Option<BytesN<32>> {
+        env.storage()
+            .persistent()
+            .get(&Key::RegistrationTag(attendee))
+    }
+
+    /// Bind the reservation to an opaque registration tag without publishing a name.
+    pub fn reserve_named(
+        env: Env,
+        attendee: Address,
+        registration_tag: BytesN<32>,
+    ) -> Result<(), Error> {
+        Self::reserve(env.clone(), attendee.clone())?;
+        env.storage()
+            .persistent()
+            .set(&Key::RegistrationTag(attendee), &registration_tag);
+        Ok(())
     }
 
     /// Attendee authorizes the exact token transfer into escrow.
@@ -181,7 +202,10 @@ fn settle(
     }
     match outcome {
         Some(status) => records.set(&key, &status),
-        None => records.remove(&key),
+        None => {
+            records.remove(&key);
+            records.remove(&Key::RegistrationTag(attendee.clone()));
+        }
     }
     event.pending -= 1;
     env.storage().instance().set(&Key::Event, &event);

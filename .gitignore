@@ -2,3 +2,12 @@
 /test_snapshots
 /.stellar
 .DS_Store
+
+# Local web state and dependencies
+__pycache__/
+*.py[cod]
+.venv/
+.env
+/db.sqlite3
+/node_modules
+/staticfiles/

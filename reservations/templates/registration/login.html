@@ -1,0 +1,3 @@
+{% extends 'reservations/base.html' %}
+{% block title %}Acceso del organizador · Aparta{% endblock %}
+{% block content %}<main class="login-form"><p class="eyebrow">ESPACIO DEL ORGANIZADOR</p><h1 style="font-size:38px">Nos vemos adentro.</h1><form method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button class="button button-primary" type="submit">Ingresar →</button></form></main>{% endblock %}

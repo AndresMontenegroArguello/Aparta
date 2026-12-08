@@ -1,0 +1,17 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153d32">
+  <title>{% block title %}Aparta · Un lugar para vos{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="/" aria-label="Aparta, inicio"><span class="brand-icon" aria-hidden="true">a</span>aparta<span class="brand-dot">.</span></a><span class="testnet-tag"><span aria-hidden="true"></span> Demo en Testnet</span></header>
+  {% block content %}{% endblock %}
+  <footer class="site-footer"><span>Un lugar para vos. Un compromiso con los demás.</span><span>Hecho en Costa Rica · Stellar Testnet</span></footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

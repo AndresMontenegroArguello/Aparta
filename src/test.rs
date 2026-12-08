@@ -107,6 +107,49 @@ fn demo_un_cupo() {
 }
 
 #[test]
+fn named_reservation_authenticates_the_tag_and_clears_it_on_cancellation() {
+    let s = Show::new(1);
+    let c = s.client();
+    let tag = BytesN::from_array(&s.env, &[17; 32]);
+    let transfer = MockAuthInvoke {
+        contract: &s.asset,
+        fn_name: "transfer",
+        args: (&s.ana, &s.contract, DEPOSIT).into_val(&s.env),
+        sub_invokes: &[],
+    };
+    let consent = MockAuthInvoke {
+        contract: &s.contract,
+        fn_name: "reserve_named",
+        args: (&s.ana, &tag).into_val(&s.env),
+        sub_invokes: &[transfer],
+    };
+    let unauthorized_tag = BytesN::from_array(&s.env, &[18; 32]);
+    assert!(c
+        .mock_auths(&[MockAuth {
+            address: &s.ana,
+            invoke: &consent,
+        }])
+        .try_reserve_named(&s.ana, &unauthorized_tag)
+        .is_err());
+    assert_eq!(c.reservation_tag(&s.ana), None);
+    c.mock_auths(&[MockAuth {
+        address: &s.ana,
+        invoke: &consent,
+    }])
+    .reserve_named(&s.ana, &tag);
+    assert_eq!(c.reservation_tag(&s.ana), Some(tag.clone()));
+    assert_eq!(s.balance(&s.contract), DEPOSIT);
+    c.mock_all_auths().cancel(&s.ana);
+    assert_eq!(c.reservation_tag(&s.ana), None);
+    assert_eq!(s.balance(&s.contract), 0);
+    c.mock_all_auths().reserve_named(&s.ana, &tag);
+    s.env.ledger().set_timestamp(START);
+    c.mock_all_auths().check_in(&s.ana);
+    assert_eq!(c.reservation_tag(&s.ana), Some(tag));
+    assert_eq!(s.balance(&s.contract), 0);
+}
+
+#[test]
 fn only_open_deposits_can_be_paid_once() {
     let s = Show::new(2);
     let c = s.client();

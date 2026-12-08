@@ -1,0 +1,13 @@
+{% extends 'reservations/base.html' %}{% load static %}
+{% block title %}Lista de llegada · {{ event.title }} · Aparta{% endblock %}
+{% block content %}
+<main class="organizer-layout">
+  <div class="organizer-heading"><div><p class="eyebrow">ESPACIO DEL ORGANIZADOR</p><h1>Bienvenidos,<br><em>uno por uno.</em></h1><p class="event-description">{{ event.title }} · {{ event.venue }}</p></div><a class="button button-secondary" href="{{ event_url }}">Abrir página del evento ↗</a></div>
+  <section class="organizer-summary"><div><span class="detail-label">INICIO · COSTA RICA</span><strong id="event-date">Consultando…</strong></div><div><span class="detail-label">DEPÓSITO POR PERSONA</span><strong><span id="deposit">—</span> XLM de prueba</strong></div><div><span class="detail-label">ESTADO DEL EVENTO</span><strong id="event-phase">Cargando</strong></div></section>
+  <section class="roster-card"><div class="roster-header"><div><p class="eyebrow">LA LISTA DE HOY</p><h2>Una llegada, un reembolso.</h2></div><button id="connect" class="button button-primary" type="button">Conectar organizador ↗</button></div><p id="wallet" class="wallet-caption">La billetera debe coincidir con el organizador del contrato.</p><div id="controls-status" class="status-panel" role="status" aria-live="polite">Consultando las reservas y sus comprobantes en Stellar.</div><button id="check-pending" class="button button-secondary" type="button" hidden>Consultar llegada pendiente</button><a id="fund-wallet" class="inline-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Obtener XLM de prueba gratis ↗</a><a id="verify-transaction" class="inline-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Ver transacción en Stellar ↗</a>
+    <div class="roster-table-wrap"><table class="roster-table"><thead><tr><th>Persona</th><th>Reserva</th><th>Llegada</th></tr></thead><tbody id="guest-list"><tr><td colspan="3" class="empty-state">Cargando la lista…</td></tr></tbody></table></div>
+    <div class="roster-footer"><p>Confirmá la identidad en persona antes de marcar la llegada. El reembolso se envía a la billetera que reservó.</p><button id="refresh" class="text-button" type="button">Actualizar lista ↻</button></div>
+  </section><p class="organizer-note">Los nombres provienen de la inscripción privada. Solo se muestran como verificados cuando el comprobante coincide con la reserva en este contrato. El contrato decide si una llegada todavía está dentro del plazo.</p><p id="event-close" class="organizer-note"></p>
+</main>
+{% endblock %}
+{% block scripts %}{{ aparta_config|json_script:'aparta-config' }}<script type="module" src="{% static 'reservations/dist/aparta.js' %}"></script>{% endblock %}
