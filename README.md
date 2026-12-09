@@ -30,7 +30,7 @@ Podés ejecutar las pruebas de la aplicación con `python manage.py test`. Si mo
 
 El evento de revisión del hackathon admite reservas hasta el 11 de diciembre de 2026 a las 4:53 p. m., hora de Costa Rica. Para vincularlo, usá el contrato `CCFFNSH3UPZYGNRHZHE352DQNYDILOCYI3IZNL74OMJQMR3IWZ4H7EIM` y la cuenta organizadora `GAFAW4I4PMFZ5DC2SLGCTXKSALOQP3HCVMSM6VCDSUDXGYF4NZYACHE6`. [Ver despliegue del evento de revisión](https://stellar.expert/explorer/testnet/tx/9209455ea58f46fe8dac1fa9ee683e3220f729659d7bd92e4c26499213643b3b).
 
-El [SOW de Instawards](SOW.docx) describe el alcance de la solicitud. La versión de hackathon se enfoca en eventos. Los apartados de productos y depósitos de alquiler son líneas de evolución.
+El SOW de Instawards describe el alcance de la solicitud. [PDF](SOW.pdf) · [Word](SOW.docx). La versión de hackathon se enfoca en eventos. Los apartados de productos y depósitos de alquiler son líneas de evolución.
 
 ### Comprobantes del ensayo en Testnet
 
