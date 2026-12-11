@@ -32,3 +32,9 @@ test("event cancellation receipts require the organizer and a call with no atten
   assert.equal(pendingMatches(response, pending, signer.publicKey(), { ...config, organizerAddress: other.publicKey() }), false);
   assert.equal(pendingMatches(response, { ...pending, target: other.publicKey() }, signer.publicKey(), config), false);
 });
+test("no-show payouts require the organizer and the exact attendee target", () => {
+  const { response, pending } = fixture("claim_no_show", other.publicKey());
+  assert.equal(pendingMatches(response, pending, signer.publicKey(), config), true);
+  assert.equal(pendingMatches(response, { ...pending, target: signer.publicKey() }, signer.publicKey(), config), false);
+  assert.equal(pendingMatches(response, pending, signer.publicKey(), { ...config, organizerAddress: other.publicKey() }), false);
+});

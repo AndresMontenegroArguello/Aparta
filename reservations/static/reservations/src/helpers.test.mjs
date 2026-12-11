@@ -28,6 +28,9 @@ test("booking actions honor exact deadlines, cancellation and available capacity
   assert.equal(permissions(e, null, 999).cancelEvent, true);
   assert.equal(permissions(e, null, 1000).cancelEvent, false);
   assert.equal(permissions({ ...e, cancelled: true }, null, 999).cancelEvent, false);
+  assert.equal(permissions(e, "Reserved", 1999).claimNoShow, false);
+  assert.equal(permissions(e, "Reserved", 2000).claimNoShow, true);
+  assert.equal(permissions({ ...e, cancelled: true }, "Reserved", 2000).claimNoShow, false);
 });
 test("uncertain submissions cannot be replaced just because local time passed", () => {
   const p = { submissionLedger: 90, expiresAt: 1e3 };

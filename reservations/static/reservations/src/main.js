@@ -34,7 +34,14 @@ function renderControls() {
     $("guest-name").disabled = busy || !!pending || booking === "Reserved" || booking === "Attended";
   } else {
     $("cancel-event").disabled = !ok || wallet !== event.organizer || !can().cancelEvent;
-    for (const button of document.querySelectorAll("[data-check-in]")) button.disabled = !ok || wallet !== event.organizer || !can().checkIn || button.dataset.eligible !== "true";
+    for (const button of document.querySelectorAll("[data-check-in]")) {
+      button.hidden = can().claimNoShow && button.dataset.eligible === "true";
+      button.disabled = !ok || wallet !== event.organizer || !can().checkIn || button.dataset.eligible !== "true";
+    }
+    for (const button of document.querySelectorAll("[data-no-show]")) {
+      button.hidden = !can().claimNoShow || button.dataset.eligible !== "true";
+      button.disabled = !ok || wallet !== event.organizer || !can().claimNoShow || button.dataset.eligible !== "true";
+    }
   }
 }
 function renderEvent() {
@@ -144,9 +151,18 @@ function renderRoster() {
     button.className = "button button-secondary";
     button.dataset.checkIn = guest.wallet;
     button.dataset.eligible = String(proof.valid && state === "Reserved");
-    button.textContent = state === "Attended" ? "Ya llegó ✓" : "Marcar llegada";
+    button.textContent = state === "Attended" ? "Ya llegó ✓" : state === "Forfeited" ? "Inasistencia cobrada" : "Marcar llegada";
     button.addEventListener("click", () => act("check_in", guest.wallet, proof.valid ? guest.displayName : null));
     arrival.append(button);
+    const claim = document.createElement("button");
+    claim.type = "button";
+    claim.className = "button button-secondary";
+    claim.dataset.noShow = guest.wallet;
+    claim.dataset.eligible = String(proof.valid && state === "Reserved");
+    claim.textContent = "Cobrar por inasistencia";
+    claim.hidden = true;
+    claim.addEventListener("click", () => act("claim_no_show", guest.wallet, proof.valid ? guest.displayName : null));
+    arrival.append(claim);
     tr.append(person, reserve, arrival);
     body.append(tr);
   }
@@ -196,7 +212,7 @@ async function reconcile() {
       status(`Transacción confirmada. No pudimos actualizar el estado actual: ${errorMessage(e)}`, "error");
       return "confirmed";
     }
-    status(saved.action === "cancel_event" ? "Evento cancelado. Cada asistente puede solicitar su reembolso desde la página del evento." : saved.action === "trust_usdc" ? "USDC agregado a tu billetera. Obtené USDC de prueba en Circle y actualizá los datos para reservar." : saved.action === "reserve" ? "Tu reserva está confirmada en Stellar. ¡Nos vemos ahí!" : saved.action === "cancel" ? "Cancelación confirmada. El contrato devolvió tu depósito." : "Llegada confirmada. El contrato devolvió el depósito a la persona que reservó.", "success");
+    status(saved.action === "claim_no_show" ? "Inasistencia liquidada. El contrato pagó el depósito al organizador." : saved.action === "cancel_event" ? "Evento cancelado. Cada asistente puede solicitar su reembolso desde la página del evento." : saved.action === "trust_usdc" ? "USDC agregado a tu billetera. Obtené USDC de prueba en Circle y actualizá los datos para reservar." : saved.action === "reserve" ? "Tu reserva está confirmada en Stellar. ¡Nos vemos ahí!" : saved.action === "cancel" ? "Cancelación confirmada. El contrato devolvió tu depósito." : "Llegada confirmada. El contrato devolvió el depósito a la persona que reservó.", "success");
     return "confirmed";
   }
   if (r.status === "FAILED") {
@@ -267,6 +283,7 @@ async function act(action, target = wallet, displayName = null) {
     if (action === "check_in" && !window.confirm(`¿${displayName || "Esta persona"} ya llegó? Al confirmar en Varial, se devolverá su depósito.`)) return;
     if (action === "cancel" && !window.confirm("¿Querés cancelar tu reserva y recuperar el depósito? Tu lugar quedará disponible.")) return;
     if (action === "cancel_event" && !window.confirm("¿Cancelar el evento? Se cerrarán las reservas y cada asistente podrá solicitar su reembolso. Esta cancelación no se puede deshacer.")) return;
+    if (action === "claim_no_show" && !window.confirm(`¿Cobrar el depósito de ${displayName || "esta reserva"} por inasistencia? El contrato lo enviará al organizador y la reserva quedará liquidada.`)) return;
     let memo = null;
     if (action === "reserve") {
       const name = $("guest-name").value.trim();

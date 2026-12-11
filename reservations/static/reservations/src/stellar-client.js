@@ -49,9 +49,9 @@ export class ApartaClient extends ApartaReader {
     return { balance: await this.balance(address), needsTrustline: false };
   }
   async prepare(signer, action, target, memo = null) {
-    if (!["reserve", "cancel", "check_in", "trust_usdc", "cancel_event"].includes(action)) throw new Error("Operación no permitida.");
+    if (!["reserve", "cancel", "check_in", "trust_usdc", "cancel_event", "claim_no_show"].includes(action)) throw new Error("Operación no permitida.");
     await this.verifyWallet(signer);
-    if (["check_in", "cancel_event"].includes(action) ? signer !== this.config.organizerAddress : signer !== target) throw new Error("La cuenta no puede autorizar esta operación.");
+    if (["check_in", "cancel_event", "claim_no_show"].includes(action) ? signer !== this.config.organizerAddress : signer !== target) throw new Error("La cuenta no puede autorizar esta operación.");
     if (action === "trust_usdc") {
       if (this.asset?.symbol !== "USDC") throw new Error("Este evento no usa USDC de Testnet.");
       const transaction = new TransactionBuilder(await this.account(signer), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET }).addOperation(Operation.changeTrust({ asset: USDC })).setTimeout(180).build();
