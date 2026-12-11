@@ -244,6 +244,33 @@ fn organizer_and_attendee_must_authorize_their_actions() {
 }
 
 #[test]
+fn attacker_cannot_withdraw_another_attendees_usdc_deposit() {
+    let s = Show::new(1);
+    s.reserve(&s.ana);
+    let c = s.client();
+    let cancel = MockAuthInvoke {
+        contract: &s.contract,
+        fn_name: "cancel",
+        args: (&s.ana,).into_val(&s.env),
+        sub_invokes: &[],
+    };
+    assert!(c
+        .mock_auths(&[MockAuth { address: &s.luis, invoke: &cancel }])
+        .try_cancel(&s.ana)
+        .is_err());
+    assert!(token::Client::new(&s.env, &s.asset)
+        .mock_auths(&[])
+        .try_transfer(&s.contract, &s.luis, &DEPOSIT)
+        .is_err());
+    assert_eq!(c.booking(&s.ana), Some(Booking::Reserved));
+    assert_eq!(c.event().pending, 1);
+    assert_eq!(s.balance(&s.contract), DEPOSIT);
+    assert_eq!(s.balance(&s.ana), 0);
+    assert_eq!(s.balance(&s.luis), DEPOSIT);
+    assert_eq!(s.balance(&s.organizer), 0);
+}
+
+#[test]
 fn booking_and_withdrawal_close_exactly_at_start() {
     let s = Show::new(1);
     let c = s.client();
