@@ -1,0 +1,25 @@
+name: Contract checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: contract-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  soroban:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the verified Rust toolchain
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Test custody, refunds, time boundaries and failed authorization
+        run: cargo +1.100.0 test --locked
