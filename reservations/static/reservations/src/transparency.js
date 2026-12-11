@@ -1,6 +1,7 @@
 import { ApartaReader } from "./chain-reader.mjs";
 import { dateText, errorMessage, explorer, formatAmount, shortAddress } from "./helpers.mjs";
 import { createHistory, mergeMovements, nextHistoryPage } from "./movements.mjs";
+import { movementCsv } from "./movement-csv.mjs";
 
 const config = JSON.parse(document.getElementById("aparta-config").textContent);
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,7 @@ function setBusy(value) {
   $("transparency").setAttribute("aria-busy", String(value));
   $("refresh-transparency").disabled = value;
   $("more-movements").disabled = value;
+  $("export-movements").disabled = value || movements.length === 0;
 }
 function emptyRow(message) {
   const row = document.createElement("tr"), cell = document.createElement("td");
@@ -99,6 +101,17 @@ async function refresh() {
   }
 }
 $("refresh-transparency").addEventListener("click", refresh);
+$("export-movements").addEventListener("click", () => {
+  if (busy || !history || !movements.length) return;
+  const url = URL.createObjectURL(new Blob([movementCsv(movements, config, client.asset, history)], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `aparta-${config.contractId.slice(0, 8)}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 $("more-movements").addEventListener("click", async () => {
   if (busy || !more) return;
   setBusy(true);
