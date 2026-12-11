@@ -2,6 +2,8 @@
 
 **Apartá tu cupo con un depósito. Llegás al evento y lo recuperás.**
 
+[Guía de revisión y evidencia de la entrega](docs/REVIEW.md) · [Historial de commits](https://github.com/AndresMontenegroArguello/Aparta/commits/main/)
+
 En un concierto acústico de doce personas, una silla reservada que queda vacía le cuesta el lugar a alguien más. Aparta permite que cada asistente deje un depósito al reservar. El contrato lo custodia y lo devuelve cuando el organizador registra su llegada. Cada asistente puede comprobar las reglas antes de comprometer fondos.
 
 ## Demo web en Testnet
@@ -30,6 +32,8 @@ Cada evento enlaza `/e/<slug>/transparency/`. La página funciona sin iniciar se
 - Transferencias del contrato de USDC o XLM hacia y desde Aparta, con monto, dirección, fecha de Costa Rica y enlace a cada transacción en Stellar Expert.
 
 El historial se carga del período más reciente hacia atrás en rangos acotados y con paginación, para respetar los límites de Stellar RPC. Se deduplica por identificador de evento, conservando transferencias distintas de una misma transacción. La pantalla indica el rango consultado y permite cargar más historial. RPC retiene aproximadamente siete días, según la [documentación de `getEvents`](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents); esta página no es un archivo permanente de movimientos anteriores.
+
+El botón **Descargar movimientos cargados** exporta las filas consultadas con unidades enteras, siete decimales, direcciones y enlaces al explorador. El CSV indica el rango y si todavía queda historial por cargar; nunca incluye los nombres privados.
 
 El saldo incluye transferencias directas que no crean una reserva. Los nombres y los identificadores privados de inscripción no se incluyen en la página de transparencia. Un error de consulta se muestra como tal; no se presenta como saldo cero ni como historial vacío verificado.
 
@@ -61,6 +65,10 @@ El ensayo del contrato USDC verificó los saldos después de cada operación:
 | Cancelar antes del inicio | 20 USDC | 0 USDC | [Reembolso](https://stellar.expert/explorer/testnet/tx/da9010138835935d0032898be00c818e55a9cdcf45e99b7112ec186659a2a03c) |
 
 Al terminar quedaron cero depósitos pendientes. Para repetir este ensayo con las cuentas de demo, ejecutá `python3 scripts/rehearse_event.py deployments/testnet-usdc.json --config-directory DIRECTORIO_PRIVADO`. Verifica que las claves correspondan a las direcciones públicas y rechaza eventos ocupados, cancelados o fuera de plazo. El script `fund_testnet_usdc.py` ofrece una alternativa al faucet con un límite de 2 USDC y 5 XLM, exclusivamente de Testnet; no opera cuando el saldo ya alcanza.
+
+El [ensayo completo con USDC](deployments/testnet-usdc-rehearsal.json) también verificó la llegada: después de la cancelación de Ana, Luis reservó el cupo liberado y el organizador ejecutó `check_in`. Luis quedó en estado `Attended` y el contrato terminó con saldo cero. [Reserva de Luis](https://stellar.expert/explorer/testnet/tx/618d4256719baa83aa4b11206edae55014a98ec2428e1f299235e3a171fdce8a) · [Llegada y reembolso](https://stellar.expert/explorer/testnet/tx/15c4868c99aa9d30cfb736eca44849b93444ce2e0ecfbcc1d621be8ad6e40519).
+
+Para evitar consultar períodos anteriores al contrato, `seed_event` admite `--deployed-ledger 6185426` para el despliegue principal. En Render, el equivalente es `APARTA_DEPLOYED_LEDGER=6185426`. El espacio del organizador permite cancelar el evento antes del inicio y cobrar reservas pendientes por inasistencia después del cierre, con confirmación en Varial.
 
 Para desplegar un nuevo evento con USDC, compilá el contrato y ejecutá el script con un directorio privado nuevo, fuera del repositorio. Crea tres cuentas de prueba, sus líneas de confianza en USDC y un evento con reservas abiertas durante tres días. Guarda únicamente los comprobantes públicos en `evidence.json`; las claves quedan en la configuración privada de Stellar CLI.
 
@@ -164,5 +172,7 @@ La prueba `organizer_and_attendee_must_authorize_their_actions` incluye un inten
 Las dos mecánicas elegidas son **guardar fondos y pagarlos según reglas** y **devolver o entregar fondos según una condición**. El contrato usa autorización directa de transferencias; no necesita implementar las otras dos mecánicas para cubrir este alcance.
 
 Además del código, la entrega requiere el contrato USDC en Testnet, los comprobantes del ensayo y un historial de **al menos 25 commits** con avances reales. La página de transparencia permite revisar los fondos sin acceder a la cuenta del organizador.
+
+Verificá la entrega con `python3 scripts/check_submission.py`. El auditor cuenta commits no vacíos, comprueba los archivos de entrega y valida los saldos y recibos documentados. Ejecutá además `python manage.py test`, `python -m unittest discover -s scripts -p 'test_*.py'`, `npm test` y `cargo test --locked`. Los workflows de GitHub repiten las comprobaciones de aplicación, frontend y contrato.
 
 [Contrato](src/lib.rs) · [Pruebas y demo](src/test.rs)

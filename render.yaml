@@ -19,6 +19,8 @@ services:
         sync: false
       - key: APARTA_EVENT_SLUG
         value: sesion-usdc
+      - key: APARTA_DEPLOYED_LEDGER
+        value: "0"
       - key: APARTA_OWNER
         sync: false
       - key: APARTA_OWNER_PASSWORD
