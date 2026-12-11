@@ -116,3 +116,13 @@ test("history never scans before deployment or pretends an unavailable future le
   assert.throws(() => createHistory(health, 10001));
   assert.throws(() => createHistory(health, -1));
 });
+test("corrupt receipts and out-of-range pages fail instead of becoming verified empty history", async () => {
+  for (const overrides of [{ id: "invalid" }, { ledger: 0 }, { topic: null }]) {
+    assert.throws(() => decodeMovement(transfer(overrides), USDC_CONTRACT, escrow));
+  }
+  const reader = new ApartaReader(config);
+  reader.asset = testnetAsset(USDC_CONTRACT);
+  reader.server = { getEvents: async () => ({ events: [transfer({ ledger: 89 })] }) };
+  await assert.rejects(reader.movementPage({ startLedger: 90, endLedger: 201, throughLedger: 200 }));
+  await assert.rejects(reader.movementPage({ startLedger: 90, endLedger: 200, throughLedger: 200 }));
+});

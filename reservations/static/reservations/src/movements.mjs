@@ -1,4 +1,4 @@
-import { nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
+import { nativeToScVal, scValToNative, StrKey } from "@stellar/stellar-sdk";
 import { field, integer } from "./helpers.mjs";
 
 export function movementFilters(asset, escrow) {
@@ -13,10 +13,12 @@ export function movementFilters(asset, escrow) {
 export function decodeMovement(event, asset, escrow) {
   const contractId = typeof event.contractId === "string" ? event.contractId : event.contractId?.contractId();
   if (event.type !== "contract" || contractId !== asset || event.inSuccessfulContractCall === false) return null;
+  if (!Array.isArray(event.topic)) throw new Error("Stellar devolvió un movimiento sin temas verificables.");
   const topics = event.topic.map((value) => scValToNative(value));
   const [method, from, to] = topics;
   if (method !== "transfer" || ![3, 4].includes(topics.length) || from === to || (from !== escrow && to !== escrow)) return null;
-  if (typeof from !== "string" || typeof to !== "string" || !/^[0-9a-f]{64}$/i.test(event.txHash) || !event.id || !Number.isSafeInteger(event.ledger) || !Number.isFinite(Date.parse(event.ledgerClosedAt))) throw new Error("Stellar devolvió un movimiento que no podemos verificar.");
+  const validAddress = (address) => typeof address === "string" && (StrKey.isValidEd25519PublicKey(address) || StrKey.isValidContract(address));
+  if (!validAddress(from) || !validAddress(to) || !/^[0-9a-f]{64}$/i.test(event.txHash) || !/^\d{19}-\d{10}$/.test(event.id) || !Number.isSafeInteger(event.ledger) || event.ledger <= 0 || !Number.isFinite(Date.parse(event.ledgerClosedAt))) throw new Error("Stellar devolvió un movimiento que no podemos verificar.");
   const data = scValToNative(event.value);
   const amount = integer(typeof data === "bigint" ? data : field(data, "amount"), "monto");
   if (amount === 0n) return null;

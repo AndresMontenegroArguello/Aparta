@@ -45,9 +45,11 @@ export class ApartaReader {
 
   async movementPage({ cursor, startLedger, endLedger, throughLedger }) {
     if (!this.asset || !this.contract) throw new Error("Consultá primero el activo del evento.");
+    if (!Number.isSafeInteger(startLedger) || startLedger <= 0 || !Number.isSafeInteger(throughLedger) || throughLedger < startLedger || (cursor ? typeof cursor !== "string" : endLedger !== throughLedger + 1)) throw new Error("El rango del historial no es válido.");
     const limit = 100;
     const range = cursor ? { cursor } : { startLedger, endLedger };
     const response = await this.server.getEvents({ ...range, limit, filters: movementFilters(this.asset.contractId, this.config.contractId) });
+    if (!Array.isArray(response.events) || response.events.some((event) => !Number.isSafeInteger(event.ledger) || event.ledger < startLedger)) throw new Error("Stellar devolvió movimientos fuera del rango consultado.");
     const withinWindow = response.events.filter((event) => event.ledger <= throughLedger);
     const movements = withinWindow.map((event) => decodeMovement(event, this.asset.contractId, this.config.contractId)).filter(Boolean);
     const more = response.events.length === limit && withinWindow.length === response.events.length;
