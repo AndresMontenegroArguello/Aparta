@@ -81,6 +81,8 @@ python3 scripts/testnet_rehearsal.py target/wasm32v1-none/release/aparta.wasm /p
 
 El ensayo comprueba el saldo después de cada reserva y reembolso. `--asset native` permite repetir el ensayo histórico con XLM. También se puede verificar un despliegue sin firmar transacciones con `node scripts/inspect-testnet.mjs CONTRACT_ID ORGANIZER_ADDRESS`; el tercer argumento opcional indica cuántas páginas de historial consultar.
 
+Agregá `--wasm target/wasm32v1-none/release/aparta.wasm --deployment deployments/testnet-usdc.json` al inspector para comparar el código desplegado con el archivo compilado y comprobar el manifiesto contra el recibo de despliegue. El hash SHA-256 verificado es `b59a3a2d1aed982cf4cde4d58ec9bfc73ae7c71b67eb6716d576a4202cc3f4f0`.
+
 El evento de revisión del hackathon admite reservas hasta el 11 de diciembre de 2026 a las 4:53 p. m., hora de Costa Rica. Para vincularlo, usá el contrato `CCFFNSH3UPZYGNRHZHE352DQNYDILOCYI3IZNL74OMJQMR3IWZ4H7EIM` y la cuenta organizadora `GAFAW4I4PMFZ5DC2SLGCTXKSALOQP3HCVMSM6VCDSUDXGYF4NZYACHE6`. [Ver despliegue del evento de revisión](https://stellar.expert/explorer/testnet/tx/9209455ea58f46fe8dac1fa9ee683e3220f729659d7bd92e4c26499213643b3b).
 
 El SOW de Instawards describe el alcance de la solicitud. [PDF](SOW.pdf) · [Word](SOW.docx). La versión de hackathon se enfoca en eventos. Los apartados de productos y depósitos de alquiler son líneas de evolución.
