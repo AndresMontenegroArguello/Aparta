@@ -53,6 +53,15 @@ Podés ejecutar las pruebas de la aplicación con `python manage.py test`. Si mo
 
 El contrato USDC del bootcamp es [`CCRJJY5YPLWBFLGH5GE5T2I54IHQPT3BFWVVZAJDKWEE6PACMHICPRUJ`](https://stellar.expert/explorer/testnet/contract/CCRJJY5YPLWBFLGH5GE5T2I54IHQPT3BFWVVZAJDKWEE6PACMHICPRUJ), con organizador `GBGFFGHSU56QI3E3GDBT54N5E7ZH6FPUOML7QCNTUIZUDYIMVOGRCMQV` y depósito de 1 USDC de prueba. [Comprobante del despliegue](https://stellar.expert/explorer/testnet/tx/415688ff46c88ae4b55cfe347fe58f3b5bb4ed87f8c3aa877f3b8375eed63422). La configuración pública está en [deployments/testnet-usdc.json](deployments/testnet-usdc.json).
 
+El ensayo del contrato USDC verificó los saldos después de cada operación:
+
+| Operación | Saldo de Ana | Saldo del contrato | Comprobante |
+|---|---:|---:|---|
+| Reservar | 19 USDC | 1 USDC | [Reserva](https://stellar.expert/explorer/testnet/tx/3851f7acf73aace927722e9231656df568c7812cecab402b3963d6df2a403fd0) |
+| Cancelar antes del inicio | 20 USDC | 0 USDC | [Reembolso](https://stellar.expert/explorer/testnet/tx/da9010138835935d0032898be00c818e55a9cdcf45e99b7112ec186659a2a03c) |
+
+Al terminar quedaron cero depósitos pendientes. Para repetir este ensayo con las cuentas de demo, ejecutá `python3 scripts/rehearse_event.py deployments/testnet-usdc.json --config-directory DIRECTORIO_PRIVADO`. Verifica que las claves correspondan a las direcciones públicas y rechaza eventos ocupados, cancelados o fuera de plazo. El script `fund_testnet_usdc.py` ofrece una alternativa al faucet con un límite de 2 USDC y 5 XLM, exclusivamente de Testnet; no opera cuando el saldo ya alcanza.
+
 Para desplegar un nuevo evento con USDC, compilá el contrato y ejecutá el script con un directorio privado nuevo, fuera del repositorio. Crea tres cuentas de prueba, sus líneas de confianza en USDC y un evento con reservas abiertas durante tres días. Guarda únicamente los comprobantes públicos en `evidence.json`; las claves quedan en la configuración privada de Stellar CLI.
 
 ```sh

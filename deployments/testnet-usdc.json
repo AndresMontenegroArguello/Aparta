@@ -14,6 +14,27 @@
   "starts_at": 1797209976,
   "closes_at": 1797224376,
   "transactions": {
-    "deploy": "415688ff46c88ae4b55cfe347fe58f3b5bb4ed87f8c3aa877f3b8375eed63422"
-  }
+    "deploy": "415688ff46c88ae4b55cfe347fe58f3b5bb4ed87f8c3aa877f3b8375eed63422",
+    "ana_reserves": "3851f7acf73aace927722e9231656df568c7812cecab402b3963d6df2a403fd0",
+    "ana_cancels_and_refunds": "da9010138835935d0032898be00c818e55a9cdcf45e99b7112ec186659a2a03c"
+  },
+  "transaction_ledgers": {
+    "ana_reserves": 6186151,
+    "ana_cancels_and_refunds": 6186153
+  },
+  "reserve_refund_rehearsal": {
+    "attendee": "GBNHM6VAFEABJF2IV7SV7N2C5YX4M44TOGM54F3CAPJKKDKTLQSVEMIF",
+    "starting_units": 200000000,
+    "after_reservation_units": 190000000,
+    "after_refund_units": 200000000,
+    "escrow_final_units": 0
+  },
+  "funding_receipts": [
+    {
+      "hash": "72a080761ab3f3b5e080779e59ca4ba47a00ce63ad8c0cd03cb085d43a1f575a",
+      "ledger": 6186154,
+      "account": "GBMMUML7SWZZK3N4QQRLR2NXEPLQMY7TZDCWQMD3AHFEGTDFWFKWWOZK",
+      "received_units": 10000000
+    }
+  ]
 }
