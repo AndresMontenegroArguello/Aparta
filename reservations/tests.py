@@ -1,6 +1,7 @@
 import re
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -90,3 +91,12 @@ class ReservationPagesTest(TestCase):
         )
         self.assertEqual(invalid.status_code, 400)
         self.assertEqual(self.receipt(self.client, "not-a-transaction").status_code, 400)
+
+    def test_deployment_ledger_retains_unknown_legacy_state_and_rejects_out_of_range(self):
+        self.assertEqual(self.event.deployed_ledger, 0)
+        for value in (-1, 4_294_967_296):
+            self.event.deployed_ledger = value
+            with self.assertRaises(ValidationError):
+                self.event.full_clean()
+        self.event.deployed_ledger = 6_186_000
+        self.event.full_clean()

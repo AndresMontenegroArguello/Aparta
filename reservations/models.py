@@ -5,6 +5,7 @@ import secrets
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.db import models
 
 
@@ -37,6 +38,7 @@ class Event(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     contract_id = models.CharField(max_length=56, unique=True, validators=[validate_contract_id])
     organizer_address = models.CharField(max_length=56, validators=[validate_account])
+    deployed_ledger = models.PositiveBigIntegerField(default=0, validators=[MaxValueValidator(4_294_967_295)])
 
     def __str__(self):
         return self.title
