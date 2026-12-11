@@ -12,7 +12,7 @@ const unwrap = (r) => {
 export class ApartaClient extends ApartaReader {
   constructor(config) {
     super(config);
-    this.horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
+    this.horizon = new Horizon.Server("https://horizon-testnet.stellar.org", { timeout: 15000 });
   }
   async connect() {
     if (!unwrap(await isConnected()).isConnected) throw new Error("Abrí esta página en el navegador donde tenés instalada Varial. La extensión no está disponible en esta pestaña.");

@@ -9,7 +9,7 @@ export class ApartaReader {
   constructor(config) {
     if (config.network !== "TESTNET" || config.networkPassphrase !== Networks.TESTNET) throw new Error("Esta demo funciona únicamente en Stellar Testnet.");
     this.config = config;
-    this.server = new rpc.Server(config.rpcUrl);
+    this.server = new rpc.Server(config.rpcUrl, { timeout: 15000 });
     this.contract = config.contractId ? new Contract(config.contractId) : null;
     this.asset = null;
   }

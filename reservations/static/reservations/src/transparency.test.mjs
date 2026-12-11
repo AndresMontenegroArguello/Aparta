@@ -126,3 +126,9 @@ test("corrupt receipts and out-of-range pages fail instead of becoming verified 
   await assert.rejects(reader.movementPage({ startLedger: 90, endLedger: 201, throughLedger: 200 }));
   await assert.rejects(reader.movementPage({ startLedger: 90, endLedger: 200, throughLedger: 200 }));
 });
+test("a failed network request leaves the previous history position retryable", async () => {
+  const history = createHistory({ oldestLedger: 100, latestLedger: 10000 });
+  const before = { ...history };
+  await assert.rejects(nextHistoryPage({ movementPage: async () => { throw new Error("Network unavailable"); } }, history));
+  assert.deepEqual(history, before);
+});
