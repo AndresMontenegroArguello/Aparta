@@ -1,7 +1,9 @@
 import re
+from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.management import call_command, CommandError
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -100,3 +102,22 @@ class ReservationPagesTest(TestCase):
                 self.event.full_clean()
         self.event.deployed_ledger = 6_186_000
         self.event.full_clean()
+
+    def test_seed_event_validates_metadata_and_does_not_overwrite_ownership(self):
+        output = StringIO()
+        call_command('seed_event', CONTRACT, WALLET, owner=self.owner.username, slug=self.event.slug, deployed_ledger=6185426, stdout=output)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.deployed_ledger, 6185426)
+        for contract, owner, ledger, slug in [
+            (CONTRACT, self.other.username, 6185426, self.event.slug),
+            (CONTRACT, self.owner.username, 100, self.event.slug),
+            (CONTRACT, self.owner.username, -1, self.event.slug),
+            ('invalid', self.owner.username, 0, 'invalid'),
+            ('CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA', self.owner.username, 0, self.event.slug),
+        ]:
+            with self.assertRaises(CommandError):
+                call_command('seed_event', contract, WALLET, owner=owner, deployed_ledger=ledger, slug=slug, stdout=output)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.owner, self.owner)
+        self.assertEqual(self.event.deployed_ledger, 6185426)
+        self.assertEqual(Event.objects.count(), 1)
