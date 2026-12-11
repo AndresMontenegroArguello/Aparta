@@ -18,7 +18,7 @@ class Command(BaseCommand):
         parser.add_argument("--owner", default=os.getenv("APARTA_OWNER"), help="Django username")
         parser.add_argument("--title", default="Sesión acústica en San José")
         parser.add_argument("--venue", default="San José, Costa Rica")
-        parser.add_argument("--slug", default="sesion-acustica")
+        parser.add_argument("--slug", default=os.getenv("APARTA_EVENT_SLUG", "sesion-acustica"))
         parser.add_argument(
             "--description",
             default="Una sesión de aforo limitado para encontrarnos y escuchar música en vivo.",

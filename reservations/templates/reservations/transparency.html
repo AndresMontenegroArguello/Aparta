@@ -1,0 +1,26 @@
+{% extends 'reservations/base.html' %}{% load static %}
+{% block title %}Fondos y movimientos · {{ event.title }} · Aparta{% endblock %}
+{% block content %}
+<main class="transparency-layout" id="transparency" aria-busy="true">
+  <div class="transparency-heading">
+    <div><p class="eyebrow">FONDOS PÚBLICOS · STELLAR TESTNET</p><h1>Cada depósito,<br><em>a la vista.</em></h1><p class="event-description">{{ event.title }}. Consultá cuánto custodia el contrato y seguí cada entrada y salida en Stellar.</p></div>
+    <a class="button button-secondary" href="{{ event_url }}">Volver al evento</a>
+  </div>
+  <section class="escrow-summary" aria-label="Fondos del evento">
+    <div class="escrow-balance"><p class="eyebrow">SALDO DEL CONTRATO</p><p class="escrow-amount"><strong id="escrow-balance">—</strong> <span data-asset-symbol></span></p><p>Tokens de prueba custodiados en Stellar.</p><p id="balance-observed">Consultando el saldo…</p></div>
+    <div class="escrow-details"><div><span class="detail-label">DEPÓSITOS PENDIENTES DE LIQUIDAR</span><strong id="pending-deposits">—</strong></div><div><span class="detail-label">DEPÓSITO POR PERSONA</span><strong id="deposit-amount">—</strong></div><div><span class="detail-label">ESTADO DEL EVENTO</span><strong id="event-phase">Consultando…</strong></div></div>
+  </section>
+  <div class="contract-reference"><div><span class="detail-label">CONTRATO DE APARTA</span><a href="https://stellar.expert/explorer/testnet/contract/{{ event.contract_id }}" target="_blank" rel="noopener noreferrer"><code>{{ event.contract_id }}</code></a></div><a id="asset-explorer" class="inline-link" hidden target="_blank" rel="noopener noreferrer">Ver activo en Stellar Expert</a></div>
+  <div id="transparency-status" class="status-panel" role="status" aria-live="polite">Consultando el contrato y sus movimientos. Podés verlos sin conectar una billetera.</div>
+  <section class="movements-card" aria-labelledby="movements-title">
+    <div class="roster-header"><div><p class="eyebrow">EL RECORRIDO DE LOS FONDOS</p><h2 id="movements-title">Entradas y salidas.</h2></div><button id="refresh-transparency" class="button button-secondary" type="button">Actualizar</button></div>
+    <p id="history-window" class="history-window">Consultando el período disponible…</p>
+    <div class="roster-table-wrap"><table class="roster-table movements-table"><caption class="sr-only">Transferencias del activo del evento hacia y desde el contrato de Aparta</caption><thead><tr><th scope="col">Fecha · Costa Rica</th><th scope="col">Movimiento</th><th scope="col">Monto</th><th scope="col">Contraparte</th><th scope="col">Comprobante</th></tr></thead><tbody id="movements"><tr><td colspan="5" class="empty-state">Cargando movimientos…</td></tr></tbody></table></div>
+    <div class="movements-footer"><p id="movement-count"></p><button id="more-movements" class="button button-secondary" type="button" hidden>Cargar más historial</button></div>
+    <p class="history-window">El historial reciente proviene de Stellar RPC, que conserva aproximadamente siete días. Cada fila enlaza su transacción. También podés <a href="https://stellar.expert/explorer/testnet/contract/{{ event.contract_id }}" target="_blank" rel="noopener noreferrer">consultar el contrato en Stellar Expert</a>.</p>
+  </section>
+  <section class="transparency-rules"><h2>El depósito sigue estas reglas.</h2><p>El contrato recibe el depósito al reservar. Lo devuelve si cancelás antes del inicio o cuando el organizador registra tu llegada dentro del plazo. Después del cierre, el organizador puede cobrar los depósitos de las reservas pendientes. Si el evento se cancela, cada asistente puede solicitar su reembolso.</p><p>El saldo incluye todas las transferencias del activo al contrato, incluso envíos directos que no crean una reserva. Las comisiones en XLM se pagan por separado. Los nombres de la lista son privados; aquí se muestran direcciones públicas.</p><p id="asset-identity"></p></section>
+  <noscript><p class="status-panel">Activá JavaScript para consultar los datos en vivo. Podés verificar los fondos y movimientos en el enlace del contrato de Stellar Expert.</p></noscript>
+</main>
+{% endblock %}
+{% block scripts %}{{ aparta_config|json_script:'aparta-config' }}<script type="module" src="{% static 'reservations/dist/transparency.js' %}"></script>{% endblock %}

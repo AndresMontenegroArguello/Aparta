@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { expiredWithoutInclusion, formatXlm, normalizeBooking, normalizeEvent, parsePending, permissions } from "./helpers.mjs";
+import { expiredWithoutInclusion, formatAmount, normalizeBooking, normalizeEvent, parsePending, permissions } from "./helpers.mjs";
 const event = { organizer: "GABC", asset: "CABC", deposit: 10000000n, capacity: 2, pending: 1, starts_at: 1000n, closes_at: 2000n, cancelled: false };
-test("XLM integer units preserve precision and never round deposits", () => {
-  assert.equal(formatXlm(1n), "0,0000001");
-  assert.equal(formatXlm(10000000n), "1");
-  assert.equal(formatXlm(900719925474099300n), "90071992547,40993");
-  assert.throws(() => formatXlm(9007199254740992));
+test("Stellar USDC and XLM use seven decimals without rounding deposits", () => {
+  assert.equal(formatAmount(1n), "0,0000001");
+  assert.equal(formatAmount(10000000n), "1");
+  assert.equal(formatAmount(900719925474099300n), "90071992547,40993");
+  assert.throws(() => formatAmount(9007199254740992));
 });
 test("event and booking decoding rejects malformed financial state", () => {
   assert.equal(normalizeEvent(new Map(Object.entries(event))).deposit, 10000000n);
@@ -37,6 +37,7 @@ test("uncertain submissions cannot be replaced just because local time passed", 
 test("persisted pending records keep action and target and reject corrupt data", () => {
   const p = { hash: "a".repeat(64), action: "check_in", target: "G" + "A".repeat(55), expiresAt: 1e3, submissionLedger: 90 };
   assert.deepEqual(parsePending(JSON.stringify(p)), p);
+  assert.equal(parsePending(JSON.stringify({ ...p, action: "trust_usdc" })).action, "trust_usdc");
   assert.throws(() => parsePending(JSON.stringify({ ...p, action: "transfer" })));
   assert.throws(() => parsePending("{}"));
 });

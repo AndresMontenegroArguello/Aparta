@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild reservations/static/reservations/src/main.js --bundle --format=esm --platform=browser --target=es2022 --minify --outfile=reservations/static/reservations/dist/aparta.js",
+    "build": "node scripts/build-client.mjs",
     "test": "node --test reservations/static/reservations/src/*.test.mjs"
   },
   "dependencies": {

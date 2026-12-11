@@ -17,6 +17,8 @@ services:
         sync: false
       - key: APARTA_ORGANIZER_ADDRESS
         sync: false
+      - key: APARTA_EVENT_SLUG
+        value: sesion-usdc
       - key: APARTA_OWNER
         sync: false
       - key: APARTA_OWNER_PASSWORD

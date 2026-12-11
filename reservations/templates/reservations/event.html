@@ -13,7 +13,7 @@
   <aside class="booking-card" aria-labelledby="booking-title">
     <div class="card-heading"><span class="eyebrow">TU PRÓXIMO ENCUENTRO</span><span class="live-dot" id="event-phase">Cargando</span></div>
     <h2 id="booking-title">Un lugar a tu nombre.</h2>
-    <div class="deposit"><strong id="deposit">—</strong><span>XLM de prueba<br>de depósito reembolsable</span></div>
+    <div class="deposit"><strong id="deposit">—</strong><span><span data-asset-symbol>—</span> de prueba<br>de depósito reembolsable</span></div>
     <div class="availability"><span id="availability">Consultando disponibilidad…</span><span id="capacity-detail"></span></div>
     <div class="capacity-bar" aria-hidden="true"><span id="capacity-fill"></span></div>
     <div class="field"><label for="guest-name">¿Cómo te llamás?</label><input id="guest-name" name="name" autocomplete="name" maxlength="80" placeholder="Tu nombre para la lista" aria-describedby="name-help"><p id="name-help" class="field-help">Solo el organizador ve este nombre. En Stellar queda tu dirección, no tu nombre.</p></div>
@@ -26,8 +26,10 @@
     <div id="controls-status" class="status-panel" role="status" aria-live="polite">Estamos consultando los datos del evento en Stellar.</div>
     <div id="booking-state" class="booking-state" hidden></div>
     <p id="balance" class="balance" hidden></p>
+    {% include 'reservations/usdc_funding.html' %}
     <a id="verify-transaction" class="inline-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Ver transacción en Stellar ↗</a>
-    <div class="fine-print"><p><strong>Una demo, sin dinero real.</strong> El depósito usa XLM de Testnet. Cada operación también consume una pequeña comisión de prueba.</p><p>Sin llegada registrada antes del cierre, el organizador puede cobrar el depósito. Si cancela el evento, podés solicitar tu reembolso.</p><p id="event-close"></p></div>
+    <div class="fine-print"><p><strong>Una demo, sin dinero real.</strong> El depósito usa <span data-asset-symbol>tokens</span> de Testnet. Cada operación también consume una pequeña comisión en XLM de prueba.</p><p>Sin llegada registrada antes del cierre, el organizador puede cobrar el depósito. Si cancela el evento, podés solicitar tu reembolso.</p><p id="event-close"></p></div>
+    <a class="inline-link" href="{{ transparency_url }}">Ver fondos y movimientos del contrato</a>
     <button id="refresh" class="text-button" type="button">Actualizar datos ↻</button>
   </aside>
 </main>

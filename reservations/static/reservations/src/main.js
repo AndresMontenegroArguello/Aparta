@@ -1,8 +1,8 @@
 import { ApartaClient } from "./stellar-client.js";
-import { dateText, errorMessage, expiredWithoutInclusion, explorer, formatXlm, parsePending, pendingKey, permissions, shortAddress } from "./helpers.mjs";
+import { dateText, errorMessage, expiredWithoutInclusion, explorer, formatAmount, parsePending, pendingKey, permissions, shortAddress } from "./helpers.mjs";
 const config = JSON.parse(document.querySelector("#aparta-config").textContent);
 const $ = (id) => document.getElementById(id);
-let client, wallet = null, event = null, booking = null, balance = null, busy = false, pending = null, pendingBroken = false, roster = [];
+let client, wallet = null, event = null, booking = null, balance = null, needsTrustline = false, busy = false, pending = null, pendingBroken = false, roster = [];
 const organizer = config.mode === "organizer";
 function status(message, kind = "info") {
   $("controls-status").textContent = message;
@@ -24,8 +24,10 @@ function renderControls() {
   $("refresh").disabled = busy;
   $("check-pending").hidden = !pending;
   $("check-pending").disabled = busy;
+  $("trust-usdc").hidden = !needsTrustline;
+  $("trust-usdc").disabled = !ok;
   if (!organizer) {
-    $("reserve").disabled = !ok || !can().reserve || balance === null || balance < event.deposit || !$("guest-name").value.trim();
+    $("reserve").disabled = !ok || needsTrustline || !can().reserve || balance === null || balance < event.deposit || !$("guest-name").value.trim();
     $("cancel").hidden = booking !== "Reserved";
     $("cancel").disabled = !ok || !can().cancel;
     $("guest-name").disabled = busy || !!pending || booking === "Reserved" || booking === "Attended";
@@ -36,7 +38,9 @@ function renderControls() {
 function renderEvent() {
   show("event-date", dateText(event.starts_at));
   show("event-close", `El registro de llegadas cierra el ${dateText(event.closes_at)} (Costa Rica).`);
-  show("deposit", formatXlm(event.deposit));
+  show("deposit", formatAmount(event.deposit));
+  for (const label of document.querySelectorAll("[data-asset-symbol]")) label.textContent = client.asset.symbol;
+  $("usdc-funding").hidden = client.asset.symbol !== "USDC";
   const now = BigInt(Math.floor(Date.now() / 1e3));
   show("event-phase", event.cancelled ? "Cancelado" : now < event.starts_at ? "Reservas abiertas" : now < event.closes_at ? "En curso" : "Finalizado");
   if (!organizer) {
@@ -47,7 +51,7 @@ function renderEvent() {
     $("booking-state").hidden = !wallet;
     show("booking-state", booking === "Reserved" ? "Tu cupo está reservado. Te esperamos." : booking === "Attended" ? "Llegada registrada. Depósito reembolsado." : booking === "Forfeited" ? "Depósito cobrado por inasistencia." : wallet ? "No tenés una reserva activa." : "");
     $("balance").hidden = balance === null;
-    if (balance !== null) show("balance", `Saldo: ${formatXlm(balance)} XLM de prueba`);
+    if (balance !== null) show("balance", `Saldo: ${formatAmount(balance)} ${client.asset.symbol} de prueba`);
   }
   renderControls();
 }
@@ -149,11 +153,12 @@ function renderRoster() {
 async function refresh({ reloadGuests = false } = {}) {
   try {
     const fresh = await client.event();
-    let b = null, amount = null;
-    if (wallet && !organizer) [b, amount] = await Promise.all([client.booking(wallet), client.balance(wallet)]);
+    let b = null, funds = { balance: null, needsTrustline: false };
+    if (wallet) [b, funds] = await Promise.all([organizer ? null : client.booking(wallet), client.walletFunds(wallet)]);
     event = fresh;
     booking = b;
-    balance = amount;
+    balance = funds.balance;
+    needsTrustline = funds.needsTrustline;
     if (organizer) {
       if (reloadGuests) await reloadGuestConfig();
       await loadRoster();
@@ -163,6 +168,7 @@ async function refresh({ reloadGuests = false } = {}) {
     event = null;
     booking = null;
     balance = null;
+    needsTrustline = false;
     show("event-phase", "Sin conexión");
     if (!organizer) {
       show("availability", "Disponibilidad sin verificar");
@@ -184,7 +190,7 @@ async function reconcile() {
       status(`Transacción confirmada. No pudimos actualizar el estado actual: ${errorMessage(e)}`, "error");
       return "confirmed";
     }
-    status(saved.action === "reserve" ? "Tu reserva está confirmada en Stellar. ¡Nos vemos ahí!" : saved.action === "cancel" ? "Cancelación confirmada. El contrato devolvió tu depósito." : "Llegada confirmada. El contrato devolvió el depósito a la persona que reservó.", "success");
+    status(saved.action === "trust_usdc" ? "USDC agregado a tu billetera. Obtené USDC de prueba en Circle y actualizá los datos para reservar." : saved.action === "reserve" ? "Tu reserva está confirmada en Stellar. ¡Nos vemos ahí!" : saved.action === "cancel" ? "Cancelación confirmada. El contrato devolvió tu depósito." : "Llegada confirmada. El contrato devolvió el depósito a la persona que reservó.", "success");
     return "confirmed";
   }
   if (r.status === "FAILED") {
@@ -214,6 +220,7 @@ async function connect() {
   pending = null;
   pendingBroken = false;
   balance = null;
+  needsTrustline = false;
   booking = null;
   setBusy(true);
   $("fund-wallet").hidden = true;
@@ -231,7 +238,7 @@ async function connect() {
     if (pending) await reconcile();
     else {
       await refresh();
-      status(organizer ? "Billetera del organizador conectada. Confirmá cada llegada en persona." : booking === "Reserved" ? "Tu cupo ya está reservado. Podés cancelar antes del inicio." : "Billetera conectada. Revisá tu nombre y apartá tu cupo.");
+      status(needsTrustline ? "Agregá USDC a tu billetera con el botón de abajo. Después podés obtener USDC de prueba en Circle." : organizer ? "Billetera del organizador conectada. Confirmá cada llegada en persona." : booking === "Reserved" ? "Tu cupo ya está reservado. Podés cancelar antes del inicio." : balance < event.deposit ? `Necesitás ${formatAmount(event.deposit)} ${client.asset.symbol} de prueba para reservar. Tu saldo todavía no alcanza.` : "Billetera conectada. Revisá tu nombre y apartá tu cupo.");
     }
   } catch (e) {
     if (e.code === "UNFUNDED" && wallet) {
@@ -262,7 +269,7 @@ async function act(action, target = wallet, displayName = null) {
     }
     status("Preparando la operación en Stellar Testnet…");
     const prepared = await client.prepare(wallet, action, target, memo);
-    status(`Revisá y autorizá en Varial. Comisión máxima estimada: ${formatXlm(prepared.fee)} XLM de prueba.`);
+    status(`Revisá y autorizá en Varial. Comisión máxima estimada: ${formatAmount(prepared.fee)} XLM de prueba.`);
     const signed = await client.sign(wallet, prepared);
     if (action === "reserve") await post(config.guestReceiptUrl, { wallet, hash: signed.hash });
     remember({ hash: signed.hash, action, target, expiresAt: prepared.expiresAt, submissionLedger: prepared.submissionLedger });
@@ -278,6 +285,7 @@ async function act(action, target = wallet, displayName = null) {
   }
 }
 $("connect").addEventListener("click", connect);
+$("trust-usdc").addEventListener("click", () => act("trust_usdc"));
 $("refresh").addEventListener("click", async () => {
   if (busy) return;
   setBusy(true);

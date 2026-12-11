@@ -64,6 +64,21 @@ class ReservationPagesTest(TestCase):
         self.assertNotContains(roster, "Luis Sin Comprobante")
         self.assertIn("no-store", roster["Cache-Control"])
 
+    def test_transparency_is_public_without_exposing_private_registrations(self):
+        memo = self.register(self.client, "Nombre Privado").json()["memo"]
+        self.receipt(self.client)
+        response = Client().get(self.path("transparency"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, CONTRACT)
+        self.assertContains(response, "SALDO DEL CONTRATO")
+        self.assertNotContains(response, "Nombre Privado")
+        self.assertNotContains(response, memo)
+        self.assertNotContains(response, "a" * 64)
+        self.assertEqual(response.context["aparta_config"]["guests"], [])
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertContains(self.client.get(self.path("event")), self.path("transparency"))
+        self.assertEqual(self.client.post(self.path("transparency")).status_code, 405)
+
     def test_intent_and_receipt_require_valid_input(self):
         client = Client(enforce_csrf_checks=True)
         self.assertEqual(self.register(client).status_code, 403)

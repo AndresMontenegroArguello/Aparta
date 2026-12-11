@@ -19,7 +19,8 @@ export function normalizeBooking(value) {
   if (!["Reserved", "Attended", "Forfeited"].includes(name)) throw new Error("La reserva tiene un estado desconocido.");
   return name;
 }
-export function formatXlm(value) {
+// Stellar USDC and XLM both use seven decimal places. Keep amounts as integers.
+export function formatAmount(value) {
   const n = integer(value, "monto");
   const part = (n % 10000000n).toString().padStart(7, "0").replace(/0+$/, "");
   return `${n / 10000000n}${part ? "," + part : ""}`;
@@ -43,7 +44,7 @@ export function pendingKey(c, w) {
 export function parsePending(text) {
   if (!text) return null;
   const v = JSON.parse(text);
-  if (!v || !/^[0-9a-f]{64}$/.test(v.hash) || !["reserve", "cancel", "check_in"].includes(v.action) || !/^G[A-Z2-7]{55}$/.test(v.target) || !Number.isSafeInteger(v.expiresAt) || v.expiresAt <= 0 || !Number.isSafeInteger(v.submissionLedger) || v.submissionLedger <= 0) throw new Error("No podemos leer la transacción guardada. Revisá los movimientos de tu billetera antes de volver a operar.");
+  if (!v || !/^[0-9a-f]{64}$/.test(v.hash) || !["reserve", "cancel", "check_in", "trust_usdc"].includes(v.action) || !/^G[A-Z2-7]{55}$/.test(v.target) || !Number.isSafeInteger(v.expiresAt) || v.expiresAt <= 0 || !Number.isSafeInteger(v.submissionLedger) || v.submissionLedger <= 0) throw new Error("No podemos leer la transacción guardada. Revisá los movimientos de tu billetera antes de volver a operar.");
   return v;
 }
 export function expiredWithoutInclusion(p, r) {

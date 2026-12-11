@@ -19,7 +19,7 @@ def health(request):
 
 @require_GET
 def welcome(request):
-    event = Event.objects.order_by("pk").first()
+    event = Event.objects.order_by("-pk").first()
     if event:
         return redirect("event", slug=event.slug)
     return render(request, "reservations/welcome.html")
@@ -30,6 +30,7 @@ def event_context(event, mode, guests=()):
         "event": event,
         "event_url": reverse("event", args=[event.slug]),
         "organizer_url": reverse("organizer", args=[event.slug]),
+        "transparency_url": reverse("transparency", args=[event.slug]),
         "aparta_config": {
             "network": "TESTNET",
             "networkPassphrase": "Test SDF Network ; September 2015",
@@ -57,6 +58,13 @@ def event_context(event, mode, guests=()):
 def event_page(request, slug):
     event = get_object_or_404(Event, slug=slug)
     return render(request, "reservations/event.html", event_context(event, "attendee"))
+
+
+@require_GET
+@never_cache
+def transparency_page(request, slug):
+    event = get_object_or_404(Event, slug=slug)
+    return render(request, "reservations/transparency.html", event_context(event, "transparency"))
 
 
 @require_GET

@@ -1,0 +1,60 @@
+import { nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
+import { field, integer } from "./helpers.mjs";
+
+export function movementFilters(asset, escrow) {
+  const transfer = nativeToScVal("transfer", { type: "symbol" }).toXDR("base64");
+  const address = nativeToScVal(escrow, { type: "address" }).toXDR("base64");
+  return [{ type: "contract", contractIds: [asset], topics: [
+    [transfer, address, "*"], [transfer, address, "*", "*"],
+    [transfer, "*", address], [transfer, "*", address, "*"],
+  ] }];
+}
+
+export function decodeMovement(event, asset, escrow) {
+  const contractId = typeof event.contractId === "string" ? event.contractId : event.contractId?.contractId();
+  if (event.type !== "contract" || contractId !== asset || event.inSuccessfulContractCall === false) return null;
+  const topics = event.topic.map((value) => scValToNative(value));
+  const [method, from, to] = topics;
+  if (method !== "transfer" || ![3, 4].includes(topics.length) || from === to || (from !== escrow && to !== escrow)) return null;
+  if (typeof from !== "string" || typeof to !== "string" || !/^[0-9a-f]{64}$/i.test(event.txHash) || !event.id || !Number.isSafeInteger(event.ledger) || !Number.isFinite(Date.parse(event.ledgerClosedAt))) throw new Error("Stellar devolvió un movimiento que no podemos verificar.");
+  const data = scValToNative(event.value);
+  const amount = integer(typeof data === "bigint" ? data : field(data, "amount"), "monto");
+  if (amount === 0n) return null;
+  return { id: event.id, hash: event.txHash, ledger: event.ledger, at: event.ledgerClosedAt, from, to, amount, direction: to === escrow ? "in" : "out" };
+}
+
+export function mergeMovements(previous, next) {
+  const unique = new Map(previous.map((movement) => [movement.id, movement]));
+  for (const movement of next) unique.set(movement.id, movement);
+  return [...unique.values()].sort((a, b) => b.ledger - a.ledger || b.id.localeCompare(a.id));
+}
+
+// Keep scans bounded: public RPC can reject a single query over its full history.
+const LEDGERS_PER_PAGE = 4096;
+export function createHistory(health) {
+  const { oldestLedger, latestLedger, oldestLedgerCloseTime } = health;
+  if (!Number.isSafeInteger(oldestLedger) || oldestLedger <= 0 || !Number.isSafeInteger(latestLedger) || latestLedger < oldestLedger) throw new Error("No se pudo verificar el período de historial disponible.");
+  return { oldestLedger, latestLedger, oldestLedgerCloseTime, startLedger: Math.max(oldestLedger, latestLedger + 1 - LEDGERS_PER_PAGE), endLedger: latestLedger + 1, cursor: undefined, started: false, more: true };
+}
+export async function nextHistoryPage(reader, history) {
+  let { startLedger, endLedger, cursor } = history;
+  if (history.started && !cursor) {
+    endLedger = startLedger;
+    startLedger = Math.max(history.oldestLedger, endLedger - LEDGERS_PER_PAGE);
+  }
+  let page;
+  for (;;) {
+    try {
+      page = await reader.movementPage({ cursor, startLedger, endLedger, throughLedger: endLedger - 1 });
+      break;
+    } catch (error) {
+      if (cursor || endLedger - startLedger <= 64 || !/processing limit threshold/i.test(error?.message || "")) throw error;
+      // Retry the newer half. The next page resumes immediately before it.
+      startLedger = endLedger - Math.ceil((endLedger - startLedger) / 2);
+    }
+  }
+  return {
+    movements: page.movements,
+    history: { ...history, startLedger, endLedger, cursor: page.more ? page.cursor : undefined, started: true, more: page.more || startLedger > history.oldestLedger },
+  };
+}

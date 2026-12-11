@@ -6,9 +6,32 @@ En un concierto acústico de doce personas, una silla reservada que queda vacía
 
 ## Demo web en Testnet
 
-La página pública muestra el aforo, el depósito y el horario del contrato, permite apartar y cancelar con Varial, y enlaza el comprobante de Stellar. La lista privada permite al organizador confirmar llegadas. El prototipo usa XLM de Testnet.
+La página pública muestra el aforo, el depósito y el horario del contrato, permite apartar y cancelar con Varial, y enlaza el comprobante de Stellar. La lista privada permite al organizador confirmar llegadas. La versión del bootcamp usa **USDC de Circle en Testnet**. El cliente también reconoce los despliegues anteriores con XLM y muestra su activo real.
 
 Django guarda el título, el lugar, la cuenta del organizador y los nombres para la lista. Un identificador aleatorio de 32 bytes se firma con la reserva y vincula el nombre privado con el comprobante. La lista comprueba el resultado de la transacción, la dirección del contrato, la billetera y el identificador vigente. Soroban controla los horarios, el cupo, la custodia y los reembolsos.
+
+### USDC de prueba
+
+El activo es `USDC`, emitido en Testnet por `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, según la [lista oficial de Circle](https://developers.circle.com/stablecoins/usdc-contract-addresses). Su contrato de activos de Stellar es `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. El cliente deriva esa dirección a partir del emisor y de la red; rechaza otros tokens aunque se llamen USDC.
+
+1. Configurá Varial en **Testnet** y financiá la cuenta con XLM de prueba para las comisiones.
+2. Conectá la billetera al evento USDC. Si no tiene la línea de confianza, usá **Agregar USDC a mi billetera** y autorizá en Varial.
+3. Abrí el [faucet de Circle](https://faucet.circle.com/), elegí **USDC / Stellar Testnet** y usá la dirección conectada.
+4. Actualizá los datos del evento y reservá. El saldo y el depósito se muestran en USDC; las comisiones siguen expresadas en XLM.
+
+USDC en Stellar usa **siete decimales**: `10000000` unidades representan 1 USDC. El código conserva los montos como enteros y no redondea depósitos. Estos tokens no tienen valor monetario.
+
+### Transparencia pública
+
+Cada evento enlaza `/e/<slug>/transparency/`. La página funciona sin iniciar sesión ni conectar una billetera y consulta directamente en Stellar:
+
+- El saldo real del activo que custodia el contrato.
+- El número de depósitos pendientes y el depósito por persona.
+- Transferencias del contrato de USDC o XLM hacia y desde Aparta, con monto, dirección, fecha de Costa Rica y enlace a cada transacción en Stellar Expert.
+
+El historial se carga del período más reciente hacia atrás en rangos acotados y con paginación, para respetar los límites de Stellar RPC. Se deduplica por identificador de evento, conservando transferencias distintas de una misma transacción. La pantalla indica el rango consultado y permite cargar más historial. RPC retiene aproximadamente siete días, según la [documentación de `getEvents`](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents); esta página no es un archivo permanente de movimientos anteriores.
+
+El saldo incluye transferencias directas que no crean una reserva. Los nombres y los identificadores privados de inscripción no se incluyen en la página de transparencia. Un error de consulta se muestra como tal; no se presenta como saldo cero ni como historial vacío verificado.
 
 ### Desarrollo local
 
@@ -17,16 +40,37 @@ Django guarda el título, el lugar, la cuenta del organizador y los nombres para
     pip install -r requirements.txt
     python manage.py migrate
     python manage.py createsuperuser
-    python manage.py seed_event CONTRACT_ID ORGANIZER_PUBLIC_KEY --owner USERNAME
+    python manage.py seed_event CONTRACT_ID ORGANIZER_PUBLIC_KEY --owner USERNAME --slug sesion-usdc
     python manage.py runserver
 
-Abrí [la página del evento](http://127.0.0.1:8000/e/sesion-acustica/) en el navegador con Varial en Testnet. Para probar llegadas, ingresá en [la lista privada](http://127.0.0.1:8000/e/sesion-acustica/manage/) y conectá la dirección organizadora del contrato. Usá la versión actual del contrato, con `reserve_named` y `reservation_tag`.
+Abrí [la página del evento](http://127.0.0.1:8000/e/sesion-usdc/) en el navegador con Varial en Testnet. Para probar llegadas, ingresá en [la lista privada](http://127.0.0.1:8000/e/sesion-usdc/manage/) y conectá la dirección organizadora del contrato. Usá la versión actual del contrato, con `reserve_named` y `reservation_tag`. El inicio abre el evento configurado más recientemente.
 
 Podés ejecutar las pruebas de la aplicación con `python manage.py test`. Si modificás el cliente, ejecutá `npm ci`, `npm test` y `npm run build`. El repositorio incluye el JavaScript compilado para desplegar con Python.
 
 ### Despliegue
 
-`render.yaml` configura Django con PostgreSQL, almacenamiento estático con WhiteNoise y un chequeo en `/health/`. En la configuración del servicio, ingresá `APARTA_CONTRACT_ID`, `APARTA_ORGANIZER_ADDRESS`, `APARTA_OWNER` y `APARTA_OWNER_PASSWORD`. El primer inicio crea la cuenta y vincula el evento. Ajustá el inicio y el cierre en el constructor del contrato para que el evento tenga una ventana adecuada para la demo.
+`render.yaml` configura Django con PostgreSQL, almacenamiento estático con WhiteNoise y un chequeo en `/health/`. En la configuración del servicio, ingresá `APARTA_CONTRACT_ID`, `APARTA_ORGANIZER_ADDRESS`, `APARTA_OWNER` y `APARTA_OWNER_PASSWORD`. `APARTA_EVENT_SLUG=sesion-usdc` permite agregar el evento USDC sin reemplazar el evento XLM anterior. El primer inicio crea la cuenta y vincula el evento. Ajustá el inicio y el cierre en el constructor del contrato para que el evento tenga una ventana adecuada para la demo.
+
+El contrato USDC del bootcamp es [`CCRJJY5YPLWBFLGH5GE5T2I54IHQPT3BFWVVZAJDKWEE6PACMHICPRUJ`](https://stellar.expert/explorer/testnet/contract/CCRJJY5YPLWBFLGH5GE5T2I54IHQPT3BFWVVZAJDKWEE6PACMHICPRUJ), con organizador `GBGFFGHSU56QI3E3GDBT54N5E7ZH6FPUOML7QCNTUIZUDYIMVOGRCMQV` y depósito de 1 USDC de prueba. [Comprobante del despliegue](https://stellar.expert/explorer/testnet/tx/415688ff46c88ae4b55cfe347fe58f3b5bb4ed87f8c3aa877f3b8375eed63422). La configuración pública está en [deployments/testnet-usdc.json](deployments/testnet-usdc.json).
+
+Para desplegar un nuevo evento con USDC, compilá el contrato y ejecutá el script con un directorio privado nuevo, fuera del repositorio. Crea tres cuentas de prueba, sus líneas de confianza en USDC y un evento con reservas abiertas durante tres días. Guarda únicamente los comprobantes públicos en `evidence.json`; las claves quedan en la configuración privada de Stellar CLI.
+
+```sh
+stellar contract build --locked
+python3 scripts/testnet_rehearsal.py target/wasm32v1-none/release/aparta.wasm /private/tmp/aparta-usdc-demo --review-event
+```
+
+Vinculá el nuevo contrato y su cuenta `host` a Django con `seed_event`. El contrato fija el activo en su constructor: cambiar el texto de la interfaz no convierte un evento XLM existente a USDC.
+
+Para preparar una prueba completa de reservas y reembolsos en USDC:
+
+```sh
+python3 scripts/testnet_rehearsal.py target/wasm32v1-none/release/aparta.wasm /private/tmp/aparta-usdc-rehearsal --prepare-only
+# Financiar las direcciones públicas de Ana y Luis en el faucet de Circle.
+python3 scripts/testnet_rehearsal.py target/wasm32v1-none/release/aparta.wasm /private/tmp/aparta-usdc-rehearsal --reuse-funded-accounts
+```
+
+El ensayo comprueba el saldo después de cada reserva y reembolso. `--asset native` permite repetir el ensayo histórico con XLM. También se puede verificar un despliegue sin firmar transacciones con `node scripts/inspect-testnet.mjs CONTRACT_ID ORGANIZER_ADDRESS`; el tercer argumento opcional indica cuántas páginas de historial consultar.
 
 El evento de revisión del hackathon admite reservas hasta el 11 de diciembre de 2026 a las 4:53 p. m., hora de Costa Rica. Para vincularlo, usá el contrato `CCFFNSH3UPZYGNRHZHE352DQNYDILOCYI3IZNL74OMJQMR3IWZ4H7EIM` y la cuenta organizadora `GAFAW4I4PMFZ5DC2SLGCTXKSALOQP3HCVMSM6VCDSUDXGYF4NZYACHE6`. [Ver despliegue del evento de revisión](https://stellar.expert/explorer/testnet/tx/9209455ea58f46fe8dac1fa9ee683e3220f729659d7bd92e4c26499213643b3b).
 
@@ -101,5 +145,13 @@ APARTA_WASM="$PWD/target/wasm32v1-none/release/aparta.wasm" cargo test --locked
 ```
 
 Las pruebas usan el contrato de activos de Stellar del entorno de pruebas. Cubren el último cupo, reservas duplicadas, cancelación y nueva reserva, permisos, fronteras horarias, reembolsos independientes, inasistencias y fallos de transferencia. Un segundo intento de cobrar una reserva liquidada falla. La demo se ejecuta sin cuenta, claves ni fondos de red.
+
+La prueba `organizer_and_attendee_must_authorize_their_actions` incluye un intento de liquidar una reserva con autorización del asistente en lugar del organizador. Falla y verifica que el depósito siga en el contrato. Las pruebas del frontend cubren la identidad de USDC, los siete decimales, la selección del activo, los comprobantes de transferencias y la paginación. Django verifica que la transparencia sea pública y no exponga la lista privada.
+
+### Requisitos de la entrega
+
+Las dos mecánicas elegidas son **guardar fondos y pagarlos según reglas** y **devolver o entregar fondos según una condición**. El contrato usa autorización directa de transferencias; no necesita implementar las otras dos mecánicas para cubrir este alcance.
+
+Además del código, la entrega requiere el contrato USDC en Testnet, los comprobantes del ensayo y un historial de **al menos 25 commits** con avances reales. La página de transparencia permite revisar los fondos sin acceder a la cuenta del organizador.
 
 [Contrato](src/lib.rs) · [Pruebas y demo](src/test.rs)

@@ -1,19 +1,18 @@
-import { Account, Asset, BASE_FEE, Contract, Networks, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { BASE_FEE, Horizon, Networks, Operation, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
 import { getAddress, getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
-import { errorMessage, hex, integer, normalizeBooking, normalizeEvent } from "./helpers.mjs";
+import { errorMessage, hex } from "./helpers.mjs";
+import { ApartaReader } from "./chain-reader.mjs";
+import { USDC, USDC_ISSUER } from "./assets.mjs";
 import { reservationMatches } from "./reservation-proof.mjs";
 const addressValue = (a) => nativeToScVal(a, { type: "address" });
 const unwrap = (r) => {
   if (r.error) throw new Error(errorMessage(r.error));
   return r;
 };
-export class ApartaClient {
+export class ApartaClient extends ApartaReader {
   constructor(config) {
-    if (config.network !== "TESTNET" || config.networkPassphrase !== Networks.TESTNET) throw new Error("Esta demo funciona únicamente en Stellar Testnet.");
-    this.config = config;
-    this.server = new rpc.Server(config.rpcUrl);
-    this.contract = config.contractId ? new Contract(config.contractId) : null;
-    this.nativeAsset = Asset.native().contractId(Networks.TESTNET);
+    super(config);
+    this.horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
   }
   async connect() {
     if (!unwrap(await isConnected()).isConnected) throw new Error("Abrí esta página en el navegador donde tenés instalada Varial. La extensión no está disponible en esta pestaña.");
@@ -40,33 +39,25 @@ export class ApartaClient {
       throw e;
     }
   }
-  async read(method, args = [], contract = this.contract) {
-    if (!contract || !this.config.organizerAddress) throw new Error("Este evento todavía no tiene un contrato configurado.");
-    const tx = new TransactionBuilder(new Account(this.config.organizerAddress, "0"), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET }).addOperation(contract.call(method, ...args)).setTimeout(60).build();
-    const r = await this.server.simulateTransaction(tx);
-    if (r.error || !r.result) throw new Error("No se pudieron consultar los datos del contrato. Actualizá para volver a intentar.");
-    return scValToNative(r.result.retval);
-  }
-  async event() {
-    const e = normalizeEvent(await this.read("event"));
-    if (e.organizer !== this.config.organizerAddress) throw new Error("El organizador configurado no coincide con el contrato. Las operaciones están deshabilitadas.");
-    if (e.asset !== this.nativeAsset) throw new Error("Este evento no usa XLM de Testnet. No podemos mostrar sus montos con seguridad.");
-    return e;
-  }
-  async booking(a) {
-    return normalizeBooking(await this.read("booking", [addressValue(a)]));
-  }
-  async reservationTag(a) {
-    const value = await this.read("reservation_tag", [addressValue(a)]);
-    return value == null ? null : hex(value);
-  }
-  async balance(a) {
-    return integer(await this.read("balance", [addressValue(a)], new Contract(this.nativeAsset)), "saldo");
+  async walletFunds(address) {
+    if (this.asset?.symbol === "USDC") {
+      const account = await this.horizon.loadAccount(address);
+      const line = account.balances.find((balance) => balance.asset_code === "USDC" && balance.asset_issuer === USDC_ISSUER);
+      if (!line) return { balance: 0n, needsTrustline: true };
+      if (line.is_authorized === false) throw new Error("La cuenta no está autorizada para mover USDC de Testnet.");
+    }
+    return { balance: await this.balance(address), needsTrustline: false };
   }
   async prepare(signer, action, target, memo = null) {
-    if (!["reserve", "cancel", "check_in"].includes(action)) throw new Error("Operación no permitida.");
+    if (!["reserve", "cancel", "check_in", "trust_usdc"].includes(action)) throw new Error("Operación no permitida.");
     await this.verifyWallet(signer);
     if (action === "check_in" ? signer !== this.config.organizerAddress : signer !== target) throw new Error("La cuenta no puede autorizar esta operación.");
+    if (action === "trust_usdc") {
+      if (this.asset?.symbol !== "USDC") throw new Error("Este evento no usa USDC de Testnet.");
+      const transaction = new TransactionBuilder(await this.account(signer), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET }).addOperation(Operation.changeTrust({ asset: USDC })).setTimeout(180).build();
+      const ledger = await this.server.getLatestLedger();
+      return { transaction, fee: transaction.fee, submissionLedger: ledger.sequence, expiresAt: Number(transaction.timeBounds.maxTime) };
+    }
     const args = [addressValue(target)];
     if (action === "reserve") {
       if (typeof memo !== "string" || !/^[0-9a-f]{64}$/.test(memo)) throw new Error("La inscripción no devolvió un comprobante válido.");
@@ -91,9 +82,6 @@ export class ApartaClient {
   async send(signer, tx) {
     await this.verifyWallet(signer);
     return this.server.sendTransaction(tx);
-  }
-  lookup(hash) {
-    return this.server.getTransaction(hash);
   }
   async verifyReservation(guest) {
     if (!/^[a-f0-9]{64}$/i.test(guest.reservationHash || "")) return { valid: false, reason: "Sin comprobante" };

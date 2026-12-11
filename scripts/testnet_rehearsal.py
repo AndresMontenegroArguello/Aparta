@@ -1,4 +1,4 @@
-"""Deploy and run the one-seat Aparta flow using fresh Stellar Testnet identities."""
+"""Deploy and rehearse Aparta with Circle USDC on Stellar Testnet."""
 
 import argparse
 import json
@@ -11,6 +11,7 @@ import time
 RPC = "https://soroban-testnet.stellar.org/"
 EXPLORER = "https://stellar.expert/explorer/testnet"
 DEPOSIT = 10_000_000
+USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
 
 
 def rpc(method, params=None):
@@ -37,6 +38,8 @@ def main():
     parser.add_argument("--reuse-funded-accounts", action="store_true")
     parser.add_argument("--config-directory", type=Path, help="Existing private Stellar CLI configuration.")
     parser.add_argument("--review-event", action="store_true", help="Deploy a three-day demo booking window and stop.")
+    parser.add_argument("--asset", choices=("usdc", "native"), default="usdc", help="Circle Testnet USDC by default; native preserves the previous XLM rehearsal.")
+    parser.add_argument("--prepare-only", action="store_true", help="Prepare accounts and USDC trustlines, then print faucet instructions without deploying.")
     args = parser.parse_args()
     args.run_directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     config = args.config_directory or args.run_directory / "stellar"
@@ -68,20 +71,35 @@ def main():
         if not args.reuse_funded_accounts:
             stellar("keys", "generate", alias, *network, "--fund")
         accounts[alias] = stellar("keys", "address", alias).stdout.strip()
-    asset = stellar("contract", "id", "asset", *network, "--asset", "native").stdout.strip()
+    asset_spec = f"USDC:{USDC_ISSUER}" if args.asset == "usdc" else "native"
+    asset = stellar("contract", "id", "asset", *network, "--asset", asset_spec).stdout.strip()
     if not re.fullmatch(r"C[A-Z2-7]{55}", asset):
-        raise RuntimeError("Could not derive the native Testnet asset contract")
+        raise RuntimeError("Could not derive the Testnet asset contract")
 
     def invoke(contract, actor, *function, send="no", check=True):
         return stellar("contract", "invoke", *network, "--id", contract, "--source", actor,
                        "--send", send, "--", *function, check=check)
 
+    if args.asset == "usdc":
+        print("Preparing Circle Testnet USDC trustlines", flush=True)
+        for alias in accounts:
+            stellar("tx", "new", "change-trust", *network, "--source", alias, "--line", asset_spec)
     probe = invoke(asset, "host", "balance", "--id", accounts["host"], check=False)
     if probe.returncode and ("not found" in probe.stderr.lower() or "missing" in probe.stderr.lower()):
-        stellar("contract", "asset", "deploy", *network, "--source", "host", "--asset", "native")
+        stellar("contract", "asset", "deploy", *network, "--source", "host", "--asset", asset_spec)
         invoke(asset, "host", "balance", "--id", accounts["host"])
     elif probe.returncode:
         raise RuntimeError(probe.stderr.strip())
+
+    if args.prepare_only:
+        print(json.dumps({"network": "testnet", "asset_contract": asset, "accounts": accounts}, indent=2), flush=True)
+        print("Choose Stellar Testnet at https://faucet.circle.com/ and fund Ana and Luis before running the rehearsal with --reuse-funded-accounts.", flush=True)
+        return
+    if args.asset == "usdc" and not args.review_event:
+        for alias in ("ana", "luis"):
+            amount = int(invoke(asset, "host", "balance", "--id", accounts[alias]).stdout.strip().strip('"'))
+            if amount < DEPOSIT:
+                raise RuntimeError(f"{alias} needs at least 1 Circle Testnet USDC. Request tokens at https://faucet.circle.com/ for {accounts[alias]}, then rerun with --reuse-funded-accounts.")
 
     starts = ledger_time() + (3 * 24 * 3600 if args.review_event else 120)
     closes = starts + (4 * 3600 if args.review_event else 240)
@@ -96,7 +114,10 @@ def main():
     print(f"Deployed {contract}; reservations close at ledger time {starts}", flush=True)
 
     evidence = {
-        "network": "testnet", "contract_id": contract, "asset_contract": asset, "deposit_stroops": DEPOSIT,
+        "network": "testnet", "contract_id": contract, "asset_contract": asset,
+        "asset_symbol": "USDC" if args.asset == "usdc" else "XLM",
+        "asset_issuer": USDC_ISSUER if args.asset == "usdc" else None,
+        "deposit_units": DEPOSIT, "asset_decimals": 7,
         "accounts": accounts, "starts_at": starts, "closes_at": closes, "transactions": {},
     }
     evidence_file = args.run_directory / "evidence.json"
@@ -109,7 +130,7 @@ def main():
     def assert_held(expected):
         balance = invoke(asset, "host", "balance", "--id", contract).stdout.strip().strip('"')
         if int(balance) != expected:
-            raise RuntimeError(f"Expected {expected} stroops in escrow; observed {balance}")
+            raise RuntimeError(f"Expected {expected} token units in escrow; observed {balance}")
 
     record("deploy", deploy)
     if args.review_event:
@@ -135,7 +156,7 @@ def main():
     booking = invoke(contract, "host", "booking", "--attendee", accounts["luis"]).stdout.strip()
     if "Attended" not in booking:
         raise RuntimeError(f"Expected the Attended booking state; got {booking!r}")
-    evidence["escrow_final_stroops"] = 0
+    evidence["escrow_final_units"] = 0
     evidence["luis_booking"] = "Attended"
     evidence_file.write_text(json.dumps(evidence, indent=2) + "\n")
     print(f"Rehearsal passed. Public evidence path: {evidence_file}", flush=True)
