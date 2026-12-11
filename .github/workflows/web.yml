@@ -29,6 +29,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version-file: .python-version
@@ -39,3 +41,6 @@ jobs:
       - run: python manage.py test
       - run: python -m unittest discover -s scripts -p 'test_*.py'
       - run: python manage.py collectstatic --noinput
+      - name: Audit the complete submission on main
+        if: github.event_name != 'pull_request'
+        run: python scripts/check_submission.py
