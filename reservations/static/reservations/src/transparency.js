@@ -88,7 +88,7 @@ async function refresh() {
     $("asset-explorer").href = `https://stellar.expert/explorer/testnet/contract/${client.asset.contractId}`;
     $("asset-explorer").hidden = false;
     $("asset-identity").textContent = client.asset.issuer ? `USDC de Circle en Testnet · Emisor: ${client.asset.issuer}` : "Este despliegue anterior utiliza XLM de Testnet.";
-    history = createHistory(await client.server.getHealth());
+    history = createHistory(await client.server.getHealth(), config.deployedLedger ?? 0);
     await loadPage();
     status(more ? "Saldo y movimientos recientes consultados. Podés cargar los períodos anteriores del historial disponible." : "Saldo y movimientos consultados directamente en Stellar Testnet.", "success");
   } catch (error) {

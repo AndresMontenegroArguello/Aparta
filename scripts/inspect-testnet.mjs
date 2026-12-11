@@ -25,7 +25,7 @@ if (values.deployment) {
   if (expected.wasm_sha256 && expected.wasm_sha256 !== wasmSha256) throw new Error("Manifest Wasm hash does not match the deployed code.");
   if (expected.deployed_ledger && expected.deployed_ledger !== deploymentLedger) throw new Error("Manifest deployment ledger does not match its receipt.");
 }
-let history = createHistory(await reader.server.getHealth()), movements = [];
+let history = createHistory(await reader.server.getHealth(), deploymentLedger ?? 0), movements = [];
 for (let index = 0; index < Number(pages) && history.more; index++) {
   const page = await nextHistoryPage(reader, history);
   history = page.history;

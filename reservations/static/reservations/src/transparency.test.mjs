@@ -105,3 +105,14 @@ test("RPC processing limits shrink a range without skipping its older half", asy
   await nextHistoryPage(reader, history);
   assert.equal(calls[2].endLedger, calls[1].startLedger);
 });
+test("history never scans before deployment or pretends an unavailable future ledger is empty", async () => {
+  const health = { oldestLedger: 100, latestLedger: 10000 };
+  const history = createHistory(health, 8500);
+  assert.equal(history.oldestLedger, 8500);
+  assert.equal(history.startLedger, 8500);
+  const page = await nextHistoryPage({ movementPage: async () => ({ movements: [], more: false }) }, history);
+  assert.equal(page.history.more, false);
+  assert.equal(createHistory(health, 50).oldestLedger, 100);
+  assert.throws(() => createHistory(health, 10001));
+  assert.throws(() => createHistory(health, -1));
+});

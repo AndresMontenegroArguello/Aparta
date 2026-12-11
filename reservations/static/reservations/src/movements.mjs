@@ -31,9 +31,12 @@ export function mergeMovements(previous, next) {
 
 // Keep scans bounded: public RPC can reject a single query over its full history.
 const LEDGERS_PER_PAGE = 4096;
-export function createHistory(health) {
-  const { oldestLedger, latestLedger, oldestLedgerCloseTime } = health;
+export function createHistory(health, deployedLedger = 0) {
+  const { latestLedger, oldestLedgerCloseTime } = health;
+  let { oldestLedger } = health;
   if (!Number.isSafeInteger(oldestLedger) || oldestLedger <= 0 || !Number.isSafeInteger(latestLedger) || latestLedger < oldestLedger) throw new Error("No se pudo verificar el período de historial disponible.");
+  if (!Number.isSafeInteger(deployedLedger) || deployedLedger < 0 || deployedLedger > latestLedger) throw new Error("El ledger de despliegue no coincide con el historial disponible.");
+  oldestLedger = Math.max(oldestLedger, deployedLedger);
   return { oldestLedger, latestLedger, oldestLedgerCloseTime, startLedger: Math.max(oldestLedger, latestLedger + 1 - LEDGERS_PER_PAGE), endLedger: latestLedger + 1, cursor: undefined, started: false, more: true };
 }
 export async function nextHistoryPage(reader, history) {

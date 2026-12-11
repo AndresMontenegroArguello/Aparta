@@ -1,1 +1,1 @@
-reservations/static/reservations/dist/aparta.js -diff linguist-generated=true
+reservations/static/reservations/dist/*.js -diff linguist-generated=true

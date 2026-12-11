@@ -36,6 +36,7 @@ def event_context(event, mode, guests=()):
             "networkPassphrase": "Test SDF Network ; September 2015",
             "rpcUrl": "https://soroban-testnet.stellar.org",
             "contractId": event.contract_id,
+            "deployedLedger": event.deployed_ledger,
             "organizerAddress": event.organizer_address,
             "mode": mode,
             "guestIntentUrl": reverse("guest_intent", args=[event.slug]),
