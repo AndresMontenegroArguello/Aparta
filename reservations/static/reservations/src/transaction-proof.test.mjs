@@ -8,7 +8,7 @@ const signer = Keypair.random(), other = Keypair.random();
 const contract = "CCRJJY5YPLWBFLGH5GE5T2I54IHQPT3BFWVVZAJDKWEE6PACMHICPRUJ";
 const config = { networkPassphrase: Networks.TESTNET, contractId: contract, organizerAddress: signer.publicKey() };
 function fixture(action = "cancel", target = signer.publicKey(), method = action, contractId = contract) {
-  const operation = action === "trust_usdc" ? Operation.changeTrust({ asset: USDC }) : new Contract(contractId).call(method, nativeToScVal(target, { type: "address" }));
+  const operation = action === "trust_usdc" ? Operation.changeTrust({ asset: USDC }) : new Contract(contractId).call(method, ...(method === "cancel_event" ? [] : [nativeToScVal(target, { type: "address" })]));
   const tx = new TransactionBuilder(new Account(signer.publicKey(), "0"), { fee: "100", networkPassphrase: Networks.TESTNET }).addOperation(operation).setTimeout(180).build();
   return { response: { status: "SUCCESS", envelopeXdr: tx.toXDR() }, pending: { action, target, hash: hex(tx.hash()) } };
 }
@@ -25,4 +25,10 @@ test("USDC trustline confirmations cannot be confused with a fund movement", () 
   assert.equal(pendingMatches(response, pending, signer.publicKey(), config), true);
   assert.equal(pendingMatches(response, { ...pending, action: "reserve" }, signer.publicKey(), config), false);
   assert.equal(pendingMatches({ ...response, status: "FAILED" }, pending, signer.publicKey(), config), false);
+});
+test("event cancellation receipts require the organizer and a call with no attendee argument", () => {
+  const { response, pending } = fixture("cancel_event");
+  assert.equal(pendingMatches(response, pending, signer.publicKey(), config), true);
+  assert.equal(pendingMatches(response, pending, signer.publicKey(), { ...config, organizerAddress: other.publicKey() }), false);
+  assert.equal(pendingMatches(response, { ...pending, target: other.publicKey() }, signer.publicKey(), config), false);
 });

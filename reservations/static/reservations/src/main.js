@@ -33,6 +33,7 @@ function renderControls() {
     $("cancel").disabled = !ok || !can().cancel;
     $("guest-name").disabled = busy || !!pending || booking === "Reserved" || booking === "Attended";
   } else {
+    $("cancel-event").disabled = !ok || wallet !== event.organizer || !can().cancelEvent;
     for (const button of document.querySelectorAll("[data-check-in]")) button.disabled = !ok || wallet !== event.organizer || !can().checkIn || button.dataset.eligible !== "true";
   }
 }
@@ -195,7 +196,7 @@ async function reconcile() {
       status(`Transacción confirmada. No pudimos actualizar el estado actual: ${errorMessage(e)}`, "error");
       return "confirmed";
     }
-    status(saved.action === "trust_usdc" ? "USDC agregado a tu billetera. Obtené USDC de prueba en Circle y actualizá los datos para reservar." : saved.action === "reserve" ? "Tu reserva está confirmada en Stellar. ¡Nos vemos ahí!" : saved.action === "cancel" ? "Cancelación confirmada. El contrato devolvió tu depósito." : "Llegada confirmada. El contrato devolvió el depósito a la persona que reservó.", "success");
+    status(saved.action === "cancel_event" ? "Evento cancelado. Cada asistente puede solicitar su reembolso desde la página del evento." : saved.action === "trust_usdc" ? "USDC agregado a tu billetera. Obtené USDC de prueba en Circle y actualizá los datos para reservar." : saved.action === "reserve" ? "Tu reserva está confirmada en Stellar. ¡Nos vemos ahí!" : saved.action === "cancel" ? "Cancelación confirmada. El contrato devolvió tu depósito." : "Llegada confirmada. El contrato devolvió el depósito a la persona que reservó.", "success");
     return "confirmed";
   }
   if (r.status === "FAILED") {
@@ -265,6 +266,7 @@ async function act(action, target = wallet, displayName = null) {
     }
     if (action === "check_in" && !window.confirm(`¿${displayName || "Esta persona"} ya llegó? Al confirmar en Varial, se devolverá su depósito.`)) return;
     if (action === "cancel" && !window.confirm("¿Querés cancelar tu reserva y recuperar el depósito? Tu lugar quedará disponible.")) return;
+    if (action === "cancel_event" && !window.confirm("¿Cancelar el evento? Se cerrarán las reservas y cada asistente podrá solicitar su reembolso. Esta cancelación no se puede deshacer.")) return;
     let memo = null;
     if (action === "reserve") {
       const name = $("guest-name").value.trim();
@@ -317,7 +319,9 @@ $("check-pending").addEventListener("click", async () => {
     setBusy(false);
   }
 });
-if (!organizer) {
+if (organizer) {
+  $("cancel-event").addEventListener("click", () => act("cancel_event"));
+} else {
   $("reserve").addEventListener("click", () => act("reserve"));
   $("cancel").addEventListener("click", () => act("cancel"));
   $("guest-name").addEventListener("input", renderControls);

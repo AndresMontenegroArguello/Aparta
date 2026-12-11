@@ -49,16 +49,16 @@ export class ApartaClient extends ApartaReader {
     return { balance: await this.balance(address), needsTrustline: false };
   }
   async prepare(signer, action, target, memo = null) {
-    if (!["reserve", "cancel", "check_in", "trust_usdc"].includes(action)) throw new Error("Operación no permitida.");
+    if (!["reserve", "cancel", "check_in", "trust_usdc", "cancel_event"].includes(action)) throw new Error("Operación no permitida.");
     await this.verifyWallet(signer);
-    if (action === "check_in" ? signer !== this.config.organizerAddress : signer !== target) throw new Error("La cuenta no puede autorizar esta operación.");
+    if (["check_in", "cancel_event"].includes(action) ? signer !== this.config.organizerAddress : signer !== target) throw new Error("La cuenta no puede autorizar esta operación.");
     if (action === "trust_usdc") {
       if (this.asset?.symbol !== "USDC") throw new Error("Este evento no usa USDC de Testnet.");
       const transaction = new TransactionBuilder(await this.account(signer), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET }).addOperation(Operation.changeTrust({ asset: USDC })).setTimeout(180).build();
       const ledger = await this.server.getLatestLedger();
       return { transaction, fee: transaction.fee, submissionLedger: ledger.sequence, expiresAt: Number(transaction.timeBounds.maxTime) };
     }
-    const args = [addressValue(target)];
+    const args = action === "cancel_event" ? [] : [addressValue(target)];
     if (action === "reserve") {
       if (typeof memo !== "string" || !/^[0-9a-f]{64}$/.test(memo)) throw new Error("La inscripción no devolvió un comprobante válido.");
       args.push(nativeToScVal(Uint8Array.from(memo.match(/../g), (v) => parseInt(v, 16)), { type: "bytes" }));

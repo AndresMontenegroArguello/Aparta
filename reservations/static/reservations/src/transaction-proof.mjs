@@ -11,11 +11,12 @@ export function pendingMatches(response, pending, wallet, config) {
     const [operation] = tx.operations;
     if (operation.source && operation.source !== wallet) return false;
     if (pending.action === "trust_usdc") return pending.target === wallet && operation.type === "changeTrust" && operation.line.code === "USDC" && operation.line.issuer === USDC_ISSUER && Number(operation.limit) > 0;
-    if (!["reserve", "cancel", "check_in"].includes(pending.action)) return false;
-    if (pending.action === "check_in" ? wallet !== config.organizerAddress : wallet !== pending.target) return false;
+    if (!["reserve", "cancel", "check_in", "cancel_event"].includes(pending.action)) return false;
+    if (["check_in", "cancel_event"].includes(pending.action) ? wallet !== config.organizerAddress : wallet !== pending.target) return false;
     if (operation.type !== "invokeHostFunction" || operation.func.type !== "hostFunctionTypeInvokeContract") return false;
     const call = operation.func.invokeContract;
     if (Address.fromScAddress(call.contractAddress).toString() !== config.contractId || call.functionName.toString() !== (pending.action === "reserve" ? "reserve_named" : pending.action)) return false;
+    if (pending.action === "cancel_event") return call.args.length === 0 && pending.target === wallet;
     return call.args.length === (pending.action === "reserve" ? 2 : 1) && scValToNative(call.args[0]) === pending.target && (pending.action !== "reserve" || hex(scValToNative(call.args[1])).length === 64);
   } catch {
     return false;

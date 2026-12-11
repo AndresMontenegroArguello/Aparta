@@ -44,7 +44,7 @@ export function pendingKey(c, w) {
 export function parsePending(text) {
   if (!text) return null;
   const v = JSON.parse(text);
-  if (!v || !/^[0-9a-f]{64}$/.test(v.hash) || !["reserve", "cancel", "check_in", "trust_usdc"].includes(v.action) || !/^G[A-Z2-7]{55}$/.test(v.target) || !Number.isSafeInteger(v.expiresAt) || v.expiresAt <= 0 || !Number.isSafeInteger(v.submissionLedger) || v.submissionLedger <= 0) throw new Error("No podemos leer la transacción guardada. Revisá los movimientos de tu billetera antes de volver a operar.");
+  if (!v || !/^[0-9a-f]{64}$/.test(v.hash) || !["reserve", "cancel", "check_in", "trust_usdc", "cancel_event"].includes(v.action) || !/^G[A-Z2-7]{55}$/.test(v.target) || !Number.isSafeInteger(v.expiresAt) || v.expiresAt <= 0 || !Number.isSafeInteger(v.submissionLedger) || v.submissionLedger <= 0) throw new Error("No podemos leer la transacción guardada. Revisá los movimientos de tu billetera antes de volver a operar.");
   return v;
 }
 export function expiredWithoutInclusion(p, r) {
@@ -56,11 +56,12 @@ export function explorer(hash) {
   return `https://stellar.expert/explorer/testnet/tx/${hash}`;
 }
 export function permissions(e, booking, now) {
-  if (!e) return { reserve: false, cancel: false, checkIn: false };
+  if (!e) return { reserve: false, cancel: false, checkIn: false, cancelEvent: false };
   const t = BigInt(Math.floor(now));
   return {
     reserve: !e.cancelled && t < e.starts_at && e.pending < e.capacity && booking === null,
     cancel: booking === "Reserved" && (e.cancelled || t < e.starts_at),
-    checkIn: !e.cancelled && t >= e.starts_at && t < e.closes_at
+    checkIn: !e.cancelled && t >= e.starts_at && t < e.closes_at,
+    cancelEvent: !e.cancelled && t < e.starts_at
   };
 }
