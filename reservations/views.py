@@ -2,6 +2,7 @@ import json
 import re
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -9,7 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Event, Guest, valid_stellar_address
+from .models import Event, Guest, new_memo, valid_stellar_address
 
 
 @require_GET
@@ -89,6 +90,7 @@ def read_json(request):
 
 
 @require_POST
+@transaction.atomic
 def guest_intent(request, slug):
     event = get_object_or_404(Event, slug=slug)
     payload = read_json(request)
@@ -103,12 +105,18 @@ def guest_intent(request, slug):
         return JsonResponse({"error": "Ingresá un nombre y una billetera válidos."}, status=400)
     if not request.session.session_key:
         request.session.create()
-    guest, _ = Guest.objects.update_or_create(
+    guest, created = Guest.objects.select_for_update().get_or_create(
         event=event,
         wallet=wallet,
         session_key=request.session.session_key,
         defaults={"display_name": name.strip()},
     )
+    if not created:
+        guest.display_name = name.strip()
+        if guest.reservation_hash:
+            guest.memo = new_memo()
+            guest.reservation_hash = ''
+        guest.save(update_fields=['display_name', 'memo', 'reservation_hash'])
     return JsonResponse({"memo": guest.memo})
 
 

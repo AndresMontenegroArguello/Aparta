@@ -121,3 +121,14 @@ class ReservationPagesTest(TestCase):
         self.assertEqual(self.event.owner, self.owner)
         self.assertEqual(self.event.deployed_ledger, 6185426)
         self.assertEqual(Event.objects.count(), 1)
+
+    def test_rebooking_rotates_the_private_tag_and_drops_the_old_receipt(self):
+        first = self.register(self.client).json()['memo']
+        self.receipt(self.client)
+        second = self.register(self.client, 'Ana Nueva Reserva').json()['memo']
+        self.assertNotEqual(first, second)
+        guest = Guest.objects.get(event=self.event, wallet=WALLET)
+        self.assertEqual(guest.reservation_hash, '')
+        self.assertEqual(guest.display_name, 'Ana Nueva Reserva')
+        self.assertEqual(self.register(self.client).json()['memo'], second)
+        self.assertEqual(Guest.objects.count(), 1)
