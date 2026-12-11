@@ -1,4 +1,5 @@
 import { ApartaClient } from "./stellar-client.js";
+import { pendingMatches } from "./transaction-proof.mjs";
 import { dateText, errorMessage, expiredWithoutInclusion, explorer, formatAmount, parsePending, pendingKey, permissions, shortAddress } from "./helpers.mjs";
 const config = JSON.parse(document.querySelector("#aparta-config").textContent);
 const $ = (id) => document.getElementById(id);
@@ -182,6 +183,10 @@ async function reconcile() {
   if (!pending) return "none";
   const saved = pending, r = await client.lookup(saved.hash);
   if (r.status === "SUCCESS") {
+    if (!pendingMatches(r, saved, wallet, config)) {
+      status("El comprobante confirmado no coincide con esta operación. Revisá la transacción en Stellar antes de volver a operar.", "error");
+      return "mismatch";
+    }
     receiptLink(saved.hash);
     clearPending();
     try {
@@ -210,7 +215,7 @@ async function reconcile() {
 }
 async function poll() {
   for (let n = 0; n < 15 && pending; n++) {
-    await reconcile();
+    if (await reconcile() === "mismatch") return;
     if (pending) await new Promise((r) => setTimeout(r, 1500));
   }
 }
